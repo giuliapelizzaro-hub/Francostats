@@ -1,636 +1,170 @@
-
 <!DOCTYPE html>
 <html lang="it">
 <head>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta charset="UTF-8">
-
-<link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#ec4899">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="apple-touch-icon" href="logo-francostats.png">
-    
-<title>FRANCOSTATS - Gattamelata Padova</title>
-
-<style>
-  :root {
-    --bg: #08080b;
-    --surface: #121217;
-    --surface-elevated: #191920;
-    --surface-hover: #24242e;
-    --border: rgba(255, 255, 255, 0.08);
-    --border-pink: rgba(236, 72, 153, 0.35);
-    --text: #fafafa;
-    --text-muted: #a1a1aa;
-    --primary: #ec4899;
-    --primary-bright: #f472b6;
-    --primary-hover: #db2777;
-    --primary-glow: rgba(236, 72, 153, 0.28);
-    --success: #22c55e;
-    --danger: #ef4444;
-  }
-
-  * {
-    box-sizing: border-box;
-    margin: 0;
-    padding: 0;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  }
-
-  html, body {
-    max-width: 100vw;
-    overflow-x: hidden;
-  }
-
-  body {
-    background-color: var(--bg);
-    background-image:
-      radial-gradient(circle at 15% 10%, rgba(236, 72, 153, 0.14) 0%, transparent 42%),
-      radial-gradient(circle at 85% 85%, rgba(236, 72, 153, 0.09) 0%, transparent 45%),
-      linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
-    background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
-    color: var(--text);
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-    padding: 20px;
-    font-size: 14px;
-  }
-
-  @keyframes fadeUp {
-    from { opacity: 0; transform: translateY(14px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
-
-  /* NAVBAR FULL WIDTH */
-  header {
-    max-width: 100%;
-    width: 100%;
-    margin: 0 auto 20px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 10px 20px;
-    background: rgba(18, 18, 23, 0.88);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    border-radius: 14px;
-    border: 1px solid var(--border);
-    gap: 12px;
-    flex-wrap: wrap;
-    animation: fadeUp 0.4s ease-out;
-  }
-
-  .brand {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    text-decoration: none;
-    color: var(--text);
-  }
-
-  .brand-logo-img {
-    height: 65px !important;
-    width: 65px !important;
-    min-width: 65px !important;
-    min-height: 65px !important;
-    flex-shrink: 0;
-    object-fit: contain;
-    background-color: #ffffff;
-    border-radius: 10px;
-    padding: 3px;
-    box-shadow: 0 2px 10px rgba(236, 72, 153, 0.3);
-  }
-
-  .brand-text {
-    display: flex;
-    flex-direction: column;
-    line-height: 1.1;
-  }
-
-  .brand-name {
-    font-size: 18px;
-    font-weight: 900;
-    letter-spacing: 0.8px;
-  }
-
-  .brand-name span {
-    color: var(--primary);
-  }
-
-  .nav-links {
-    display: flex;
-    gap: 10px;
-    flex-wrap: wrap;
-  }
-
-  /* HEADER NAV BUTTONS */
-  .nav-links a,
-  .nav-links .btn {
-    background: var(--surface-elevated);
-    color: var(--text);
-    border: 1px solid var(--border);
-    padding: 9px 15px;
-    border-radius: 10px;
-    cursor: pointer;
-    font-weight: 700;
-    font-size: 13px;
-    text-decoration: none;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 7px;
-    transition: all 0.18s ease;
-  }
-
-  .nav-links a:hover,
-  .nav-links .btn:hover {
-    background: var(--surface-hover);
-    border-color: rgba(255, 255, 255, 0.22);
-    transform: translateY(-1px);
-  }
-
-  /* DASHBOARD INTERNAL BUTTONS */
-  button {
-    background: var(--surface-hover);
-    color: var(--text);
-    border: 1px solid var(--border);
-    padding: 6px 12px;
-    border-radius: 6px;
-    cursor: pointer;
-    font-weight: 600;
-    font-size: 12px;
-    transition: .15s;
-  }
-
-  button:hover { opacity: .85; }
-  button.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
-  button.success { background: var(--success); border-color: var(--success); color: #052e16; }
-  button.danger { background: var(--danger); border-color: var(--danger); color: #fff; }
-
-  /* SCOREBOARD FULL WIDTH */
-  .scoreboard {
-    max-width: 100%;
-    width: 100%;
-    margin: 0 auto 16px auto;
-    display: grid;
-    grid-template-columns: 1fr auto 1fr;
-    gap: 20px;
-    align-items: center;
-    background: linear-gradient(135deg, rgba(236, 72, 153, 0.16) 0%, rgba(18, 18, 23, 0.96) 65%);
-    border: 1px solid var(--border-pink);
-    border-radius: 18px;
-    padding: 24px 28px;
-    box-shadow: 0 12px 32px -12px rgba(236, 72, 153, 0.25);
-    animation: fadeUp 0.45s ease-out;
-  }
-
-  .team-panel {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .team-name {
-    font-size: 16px;
-    font-weight: 800;
-    letter-spacing: .8px;
-    text-transform: uppercase;
-  }
-
-  .team-name-input {
-    background: var(--bg);
-    border: 1px solid var(--border);
-    color: var(--text);
-    font-size: 15px;
-    font-weight: 800;
-    text-align: center;
-    padding: 4px 10px;
-    border-radius: 6px;
-    width: 220px;
-    max-width: 100%;
-  }
-
-  .team-score {
-    font-size: 44px;
-    font-weight: 800;
-    line-height: 1;
-  }
-
-  .score-btns, .timeout-box {
-    display: flex;
-    gap: 6px;
-    align-items: center;
-    flex-wrap: wrap;
-    justify-content: center;
-  }
-
-  .timeout-box {
-    margin-top: 4px;
-    background: var(--bg);
-    padding: 6px 10px;
-    border-radius: 6px;
-    border: 1px solid var(--border);
-  }
-
-  .timeout-label { font-size: 12px; color: var(--text-muted); font-weight: 600; }
-  .timeout-val { font-weight: 800; color: var(--primary); font-size: 14px; }
-
-  /* CLOCK */
-  .center-clock {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 10px;
-  }
-
-  .timer {
-    font-size: 32px;
-    font-weight: 800;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .quarters-bar {
-    display: flex;
-    gap: 6px;
-    flex-wrap: wrap;
-    justify-content: center;
-  }
-
-  .q-btn {
-    background: var(--bg);
-    border: 1px solid var(--border);
-    color: var(--text-muted);
-    padding: 6px 12px;
-    border-radius: 6px;
-    cursor: pointer;
-    font-weight: 700;
-    font-size: 12px;
-  }
-
-  .q-btn.active {
-    background: var(--primary);
-    color: #fff;
-    border-color: var(--primary);
-  }
-
-  /* DASHBOARD 3 COLONNE FULL WIDTH */
-  .dashboard-3col {
-    max-width: 100%;
-    width: 100%;
-    margin: 0 auto 20px auto;
-    display: grid;
-    grid-template-columns: 1fr 1.35fr 1.25fr;
-    gap: 16px;
-    align-items: start;
-  }
-
-  .card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 16px;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    min-width: 0;
-  }
-
-  .card-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    border-bottom: 1px solid var(--border);
-    padding-bottom: 8px;
-    gap: 8px;
-    flex-wrap: wrap;
-  }
-
-  .card-title {
-    font-size: 13px;
-    font-weight: 700;
-    letter-spacing: .5px;
-    color: var(--text-muted);
-    text-transform: uppercase;
-  }
-
-  /* PLAYERS */
-  .player-list {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-
-  .player-card {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    background: var(--bg);
-    padding: 10px 12px;
-    border-radius: 8px;
-    border: 2px solid transparent;
-    cursor: pointer;
-    gap: 8px;
-  }
-
-  .player-card:hover { border-color: var(--surface-hover); }
-  .player-card.selected {
-    border-color: var(--primary);
-    background: rgba(236, 72, 153, .12);
-  }
-
-  .p-info { display: flex; align-items: center; gap: 10px; min-width: 0; }
-  .p-num {
-    background: var(--surface);
-    padding: 4px 8px;
-    border-radius: 6px;
-    font-weight: 800;
-    color: var(--primary);
-    min-width: 34px;
-    text-align: center;
-  }
-
-  .p-name { font-weight: 700; }
-  .p-meta { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
-
-  /* COURT */
-  .court-filter-bar { display: flex; gap: 4px; flex-wrap: wrap; }
-
-  .cf-btn {
-    background: var(--bg);
-    border: 1px solid var(--border);
-    color: var(--text-muted);
-    padding: 4px 8px;
-    border-radius: 5px;
-    font-weight: 700;
-    font-size: 11px;
-  }
-
-  .cf-btn.active {
-    background: var(--primary);
-    color: #fff;
-    border-color: var(--primary);
-  }
-
-  .court-summary {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    background: var(--bg);
-    padding: 8px 14px;
-    border-radius: 8px;
-    font-size: 12px;
-    color: var(--text-muted);
-    border: 1px solid var(--border);
-    gap: 8px;
-    flex-wrap: wrap;
-  }
-
-  .court-player-banner {
-    font-size: 20px;
-    font-weight: 900;
-    color: var(--primary);
-    text-transform: uppercase;
-  }
-
-  .court-player-banner.empty {
-    font-size: 14px;
-    color: var(--text-muted);
-    text-transform: none;
-  }
-
-  .court-hint {
-    font-size: 11px;
-    color: var(--text-muted);
-    text-align: center;
-  }
-
-  .court-wrapper {
-    position: relative;
-    width: 100%;
-    max-width: 480px;
-    margin: 0 auto;
-    user-select: none;
-  }
-
-  svg#court {
-    width: 100%;
-    height: auto;
-    background: #121215;
-    border: 2px solid #3f3f46;
-    border-radius: 8px;
-    cursor: crosshair;
-    display: block;
-    touch-action: none;
-  }
-
-  .shot-marker { cursor: grab; }
-  .shot-marker:active { cursor: grabbing; }
-
-  .shot-selection-bar {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 8px;
-    flex-wrap: wrap;
-    background: rgba(236, 72, 153, .12);
-    border: 1px solid var(--primary);
-    padding: 8px 12px;
-    border-radius: 8px;
-    font-size: 12px;
-  }
-
-  /* ACTIONS */
-  .actions-grid {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 8px;
-  }
-
-  .act-btn {
-    padding: 10px 8px;
-    font-size: 11.5px;
-    font-weight: 800;
-    text-align: center;
-  }
-
-  .shot-main-btn { padding: 13px 10px; font-size: 13.5px; }
-
-  /* LOG */
-  .log-list {
-    max-height: 260px;
-    overflow-y: auto;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-
-  .log-item {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 8px;
-    background: var(--bg);
-    padding: 8px 10px;
-border-radius: 6px;
-font-size: 12px;
-border: 1.5px solid transparent;
-cursor: pointer;
-}
-.log-item.selected {
-border-color: var(--primary);
-background: rgba(236, 72, 153, .12);
-}
-.log-badge {
-background: var(--surface-hover);
-padding: 2px 6px;
-border-radius: 4px;
-font-weight: 700;
-font-size: 11px;
-color: var(--text-muted);
-margin-right: 6px;
-}
-.log-time {
-color: var(--primary);
-font-weight: 800;
-margin-right: 6px;
-font-size: 11px;
-}
-.log-del-btn {
-padding: 3px 7px;
-font-size: 11px;
-background: transparent;
-color: var(--text-muted);
-flex-shrink: 0;
-}
-/* BOX SCORE FULL WIDTH */
-.bottom-section {
-max-width: 100%;
-width: 100%;
-margin: 0 auto;
-min-width: 0;
-display: flex;
-flex-direction: column;
-gap: 16px;
-}
-.table-wrap {
-width: 100%;
-max-width: 100%;
-overflow-x: auto;
--webkit-overflow-scrolling: touch;
-}
-table {
-width: 100%;
-min-width: 950px;
-border-collapse: collapse;
-font-size: 13px;
-text-align: center;
-}
-th, td {
-padding: 10px 8px;
-border-bottom: 1px solid var(--border);
-}
-th {
-color: var(--text-muted);
-font-size: 11px;
-text-transform: uppercase;
-background: var(--bg);
-}
-td:first-child, th:first-child { text-align: left; }
-.val-col { font-weight: 800; color: var(--primary); }
-.min-col { font-variant-numeric: tabular-nums; color: var(--text-muted); font-weight: 600; }
-.form-row { display: flex; gap: 8px; flex-wrap: wrap; }
-input, select {
-background: var(--bg);
-border: 1px solid var(--border);
-color: var(--text);
-padding: 8px 10px;
-border-radius: 6px;
-font-size: 13px;
-}
-/* ADATTAMENTO MOBILE E DESKTOP */
-@media (max-width: 1100px) {
-.dashboard-3col {
-grid-template-columns: 1fr;
-}
-}
-@media (max-width: 768px) {
-body {
-padding: 12px;
-}
-header {
-flex-direction: column;
-align-items: stretch;
-padding: 12px;
-gap: 12px;
-}
-.brand-logo-img {
-height: 65px !important;
-width: 65px !important;
-min-width: 65px !important;
-min-height: 65px !important;
-}
-.nav-links {
-width: 100%;
-gap: 8px;
-}
-.nav-links a,
-.nav-links .btn,
-.nav-links button {
-flex: 1 1 0;
-padding: 9px 6px;
-font-size: 12px;
-white-space: nowrap;
-}
-.scoreboard {
-grid-template-columns: 1fr;
-gap: 16px;
-padding: 14px;
-}
-.team-score {
-font-size: 38px;
-}
-.center-clock {
-order: -1;
-}
-}
-
-</style>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta charset="UTF-8">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#ec4899">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="apple-touch-icon" href="logo-francostats.png">
+  <title>FRANCOSTATS - Gattamelata Padova</title>
+  <style>
+    :root {
+      --bg: #08080b;
+      --surface: #121217;
+      --surface-elevated: #191920;
+      --surface-hover: #24242e;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-pink: rgba(236, 72, 153, 0.35);
+      --text: #fafafa;
+      --text-muted: #a1a1aa;
+      --primary: #ec4899;
+      --primary-bright: #f472b6;
+      --primary-hover: #db2777;
+      --primary-glow: rgba(236, 72, 153, 0.28);
+      --success: #22c55e;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+    html, body { max-width: 100vw; overflow-x: hidden; }
+    body {
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(circle at 15% 10%, rgba(236, 72, 153, 0.14) 0%, transparent 42%),
+        radial-gradient(circle at 85% 85%, rgba(236, 72, 153, 0.09) 0%, transparent 45%),
+        linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding: 20px;
+      font-size: 14px;
+    }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+    header {
+      max-width: 100%; width: 100%; margin: 0 auto 20px;
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 20px; background: rgba(18, 18, 23, 0.88);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border-radius: 14px; border: 1px solid var(--border); gap: 12px; flex-wrap: wrap;
+      animation: fadeUp 0.4s ease-out;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--text); }
+    .brand-logo-img {
+      height: 65px !important; width: 65px !important; min-width: 65px !important; min-height: 65px !important;
+      flex-shrink: 0; object-fit: contain; background-color: #ffffff; border-radius: 10px; padding: 3px;
+      box-shadow: 0 2px 10px rgba(236, 72, 153, 0.3);
+    }
+    .brand-name { font-size: 18px; font-weight: 900; letter-spacing: 0.8px; }
+    .brand-name span { color: var(--primary); }
+    .nav-links { display: flex; gap: 10px; flex-wrap: wrap; }
+    .nav-links a, .nav-links .btn {
+      background: var(--surface-elevated); color: var(--text); border: 1px solid var(--border);
+      padding: 9px 15px; border-radius: 10px; cursor: pointer; font-weight: 700; font-size: 13px;
+      text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 7px; transition: all 0.18s ease;
+    }
+    .nav-links a:hover, .nav-links .btn:hover { background: var(--surface-hover); border-color: rgba(255, 255, 255, 0.22); transform: translateY(-1px); }
+    button { background: var(--surface-hover); color: var(--text); border: 1px solid var(--border); padding: 6px 12px; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 12px; transition: .15s; }
+    button:hover { opacity: .85; }
+    button.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+    button.success { background: var(--success); border-color: var(--success); color: #052e16; }
+    button.danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+    .scoreboard {
+      max-width: 100%; width: 100%; margin: 0 auto 16px auto;
+      display: grid; grid-template-columns: 1fr auto 1fr; gap: 20px; align-items: center;
+      background: linear-gradient(135deg, rgba(236, 72, 153, 0.16) 0%, rgba(18, 18, 23, 0.96) 65%);
+      border: 1px solid var(--border-pink); border-radius: 18px; padding: 24px 28px;
+      box-shadow: 0 12px 32px -12px rgba(236, 72, 153, 0.25); animation: fadeUp 0.45s ease-out;
+    }
+    .team-panel { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+    .team-name { font-size: 16px; font-weight: 800; letter-spacing: .8px; text-transform: uppercase; }
+    .team-name-input { background: var(--bg); border: 1px solid var(--border); color: var(--text); font-size: 15px; font-weight: 800; text-align: center; padding: 4px 10px; border-radius: 6px; width: 220px; max-width: 100%; }
+    .team-score { font-size: 44px; font-weight: 800; line-height: 1; }
+    .score-btns, .timeout-box { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: center; }
+    .timeout-box { margin-top: 4px; background: var(--bg); padding: 6px 10px; border-radius: 6px; border: 1px solid var(--border); }
+    .timeout-label { font-size: 12px; color: var(--text-muted); font-weight: 600; }
+    .timeout-val { font-weight: 800; color: var(--primary); font-size: 14px; }
+    .center-clock { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+    .timer { font-size: 32px; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .quarters-bar { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+    .q-btn { background: var(--bg); border: 1px solid var(--border); color: var(--text-muted); padding: 6px 12px; border-radius: 6px; cursor: pointer; font-weight: 700; font-size: 12px; }
+    .q-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .dashboard-3col { max-width: 100%; width: 100%; margin: 0 auto 20px auto; display: grid; grid-template-columns: 1fr 1.35fr 1.25fr; gap: 16px; align-items: start; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+    .card-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 8px; gap: 8px; flex-wrap: wrap; }
+    .card-title { font-size: 13px; font-weight: 700; letter-spacing: .5px; color: var(--text-muted); text-transform: uppercase; }
+    .player-list { display: flex; flex-direction: column; gap: 8px; }
+    .player-card { display: flex; justify-content: space-between; align-items: center; background: var(--bg); padding: 10px 12px; border-radius: 8px; border: 2px solid transparent; cursor: pointer; gap: 8px; }
+    .player-card:hover { border-color: var(--surface-hover); }
+    .player-card.selected { border-color: var(--primary); background: rgba(236, 72, 153, .12); }
+    .p-info { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .p-num { background: var(--surface); padding: 4px 8px; border-radius: 6px; font-weight: 800; color: var(--primary); min-width: 34px; text-align: center; }
+    .p-name { font-weight: 700; }
+    .p-meta { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+    .court-filter-bar { display: flex; gap: 4px; flex-wrap: wrap; }
+    .cf-btn { background: var(--bg); border: 1px solid var(--border); color: var(--text-muted); padding: 4px 8px; border-radius: 5px; font-weight: 700; font-size: 11px; }
+    .cf-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .court-summary { display: flex; justify-content: space-between; align-items: center; background: var(--bg); padding: 8px 14px; border-radius: 8px; font-size: 12px; color: var(--text-muted); border: 1px solid var(--border); gap: 8px; flex-wrap: wrap; }
+    .court-player-banner { font-size: 20px; font-weight: 900; color: var(--primary); text-transform: uppercase; }
+    .court-player-banner.empty { font-size: 14px; color: var(--text-muted); text-transform: none; }
+    .court-hint { font-size: 11px; color: var(--text-muted); text-align: center; }
+    .court-wrapper { position: relative; width: 100%; max-width: 480px; margin: 0 auto; user-select: none; }
+    svg#court { width: 100%; height: auto; background: #121215; border: 2px solid #3f3f46; border-radius: 8px; cursor: crosshair; display: block; touch-action: none; }
+    .shot-marker { cursor: grab; }
+    .shot-marker:active { cursor: grabbing; }
+    .shot-selection-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; background: rgba(236, 72, 153, .12); border: 1px solid var(--primary); padding: 8px 12px; border-radius: 8px; font-size: 12px; }
+    .actions-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .act-btn { padding: 10px 8px; font-size: 11.5px; font-weight: 800; text-align: center; }
+    .shot-main-btn { padding: 13px 10px; font-size: 13.5px; }
+    .log-list { max-height: 260px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+    .log-item { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: var(--bg); padding: 8px 10px; border-radius: 6px; font-size: 12px; border: 1.5px solid transparent; cursor: pointer; }
+    .log-item.selected { border-color: var(--primary); background: rgba(236, 72, 153, .12); }
+    .log-badge { background: var(--surface-hover); padding: 2px 6px; border-radius: 4px; font-weight: 700; font-size: 11px; color: var(--text-muted); margin-right: 6px; }
+    .log-time { color: var(--primary); font-weight: 800; margin-right: 6px; font-size: 11px; }
+    .bottom-section { max-width: 100%; width: 100%; margin: 0 auto; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+    .table-wrap { width: 100%; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    table { width: 100%; min-width: 950px; border-collapse: collapse; font-size: 13px; text-align: center; }
+    th, td { padding: 10px 8px; border-bottom: 1px solid var(--border); }
+    th { color: var(--text-muted); font-size: 11px; text-transform: uppercase; background: var(--bg); }
+    td:first-child, th:first-child { text-align: left; }
+    .val-col { font-weight: 800; color: var(--primary); }
+    .min-col { font-variant-numeric: tabular-nums; color: var(--text-muted); font-weight: 600; }
+    .form-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    input, select { background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 8px 10px; border-radius: 6px; font-size: 13px; }
+    @media (max-width: 1100px) { .dashboard-3col { grid-template-columns: 1fr; } }
+    @media (max-width: 768px) {
+      body { padding: 12px; }
+      header { flex-direction: column; align-items: stretch; padding: 12px; gap: 12px; }
+      .nav-links { width: 100%; gap: 8px; }
+      .nav-links a, .nav-links .btn, .nav-links button { flex: 1 1 0; padding: 9px 6px; font-size: 12px; white-space: nowrap; }
+      .scoreboard { grid-template-columns: 1fr; gap: 16px; padding: 14px; }
+      .team-score { font-size: 38px; }
+      .center-clock { order: -1; }
+    }
+  </style>
 </head>
 <body>
-
-<!-- HEADER UNICO -->
-
-
 <header>
-
   <a href="index.html" class="brand">
     <img src="logo-francostats.png" alt="FRANCOSTATS" class="brand-logo-img" onerror="this.style.display='none'">
     <div>
       <div class="brand-name">FRANCO<span>STATS</span></div>
     </div>
   </a>
-
   <div class="nav-links">
     <a href="index.html" class="btn">🏠 Home</a>
     <a href="archivio.html" class="btn">🗂️ Archivio</a>
     <a href="media.html" class="btn">🎥 Media</a>
-
   </div>
 </header>
 
-
-<!-- SCOREBOARD -->
-
 <section class="scoreboard">
-
   <div class="team-panel">
     <div class="team-name">GATTAMELATA PADOVA</div>
     <div class="team-score" id="home-score">0</div>
-
     <div class="timeout-box">
       <span class="timeout-label">TIMEOUT:</span>
       <span class="timeout-val" id="home-to">0</span>
@@ -646,28 +180,26 @@ order: -1;
       <button class="q-btn" onclick="setQuarter('3° Quarto')">3° Quarto</button>
       <button class="q-btn" onclick="setQuarter('4° Quarto')">4° Quarto</button>
     </div>
-
     <div class="timer" id="clock-display">10:00</div>
-
-    <div style="display:flex;gap:8px">
+    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;">
       <button class="primary" id="clock-btn" onclick="toggleClock()">▶ Avvia</button>
+      <button id="stop-clock-btn" onclick="stopClock()">⏸ Ferma tempo</button>
       <button onclick="resetClock()">↺ Reset 10:00</button>
+      <button class="danger" onclick="endMatch()">🏁 Fine partita</button>
     </div>
   </div>
 
   <div class="team-panel">
     <input type="text" id="away-name-input" class="team-name-input"
       value="AVVERSARI" placeholder="Nome avversari"
+      onfocus="isTypingAwayName=true" onblur="isTypingAwayName=false"
       oninput="updateAwayName(this.value)">
-
     <div class="team-score" id="away-score">0</div>
-
     <div class="score-btns">
       <button onclick="addAwayScore(1)">+1</button>
       <button onclick="addAwayScore(2)">+2</button>
       <button onclick="addAwayScore(3)">+3</button>
     </div>
-
     <div class="timeout-box">
       <span class="timeout-label">TIMEOUT:</span>
       <span class="timeout-val" id="away-to">0</span>
@@ -675,46 +207,29 @@ order: -1;
       <button onclick="changeTimeout('away',-1)">-1</button>
     </div>
   </div>
-
 </section>
 
-<!-- MAIN DASHBOARD -->
-
 <main class="dashboard-3col">
-
-  <!-- PLAYERS -->
-
   <div style="display:flex;flex-direction:column;gap:16px">
-
     <div class="card">
       <div class="card-header">
         <span class="card-title">Quintetto in Campo</span>
         <span id="on-court-count" style="font-size:12px;color:var(--text-muted)">0/5</span>
       </div>
-
-      <p style="font-size:12px;color:var(--text-muted)">
-        Seleziona un giocatore prima di registrare un'azione.
-      </p>
-
+      <p style="font-size:12px;color:var(--text-muted)">Seleziona un giocatore prima di registrare un'azione.</p>
       <div class="player-list" id="court-players"></div>
     </div>
-
     <div class="card">
       <div class="card-header">
         <span class="card-title">Panchina · Cambio</span>
       </div>
       <div class="player-list" id="bench-players"></div>
     </div>
-
   </div>
 
-  <!-- COURT -->
-
   <div class="card">
-
     <div class="card-header">
       <span class="card-title">Campo da Tiro</span>
-
       <div class="court-filter-bar" id="court-filter-bar">
         <button class="cf-btn active" onclick="setCourtFilter('ALL')">Tutti</button>
         <button class="cf-btn" onclick="setCourtFilter('1° Quarto')">1°</button>
@@ -722,17 +237,10 @@ order: -1;
         <button class="cf-btn" onclick="setCourtFilter('3° Quarto')">3°</button>
         <button class="cf-btn" onclick="setCourtFilter('4° Quarto')">4°</button>
       </div>
-
     </div>
-
     <div class="court-summary" id="court-summary"></div>
-
     <div id="shot-selection-bar" class="shot-selection-bar" style="display:none"></div>
-
-    <div class="court-hint">
-      Trascina per spostare. Clicca su un tiro per selezionarlo ed eliminarlo.
-    </div>
-
+    <div class="court-hint">Trascina per spostare. Clicca su un tiro per selezionarlo ed eliminarlo.</div>
     <div class="court-wrapper">
       <svg id="court" viewBox="0 0 500 470">
         <rect x="0" y="0" width="500" height="470" fill="none" stroke="#3f3f46" stroke-width="2"/>
@@ -746,16 +254,12 @@ order: -1;
     </div>
   </div>
 
-  <!-- ACTIONS AND LOG -->
-
   <div style="display:flex;flex-direction:column;gap:16px">
-
     <div class="card">
       <div class="card-header">
         <span class="card-title">Azioni Rapide</span>
         <span style="font-size:12px">Giocatore: <strong id="selected-player-label" style="color:var(--primary)">—</strong></span>
       </div>
-
       <div class="actions-grid">
         <button class="act-btn shot-main-btn success" onclick="registerShotOutcome(true)">✓ CANESTRO</button>
         <button class="act-btn shot-main-btn danger" onclick="registerShotOutcome(false)">✕ ERRORE</button>
@@ -778,21 +282,16 @@ order: -1;
         <span class="card-title">Cronologia Live</span>
         <div style="display:flex;gap:6px">
           <button class="danger" id="delete-selected-log-btn" style="display:none" onclick="deleteSelectedLog()">✕ Elimina selezionata</button>
-        
         </div>
       </div>
       <div class="log-list" id="live-log">
         <div style="color:var(--text-muted);font-size:12px">Nessuna azione registrata.</div>
       </div>
     </div>
-
   </div>
 </main>
 
-<!-- BOX SCORE AND ROSTER -->
-
 <section class="bottom-section">
-
   <div class="card">
     <div class="card-header">
       <span class="card-title">Statistiche della Partita · Box Score</span>
@@ -801,7 +300,6 @@ order: -1;
         <button onclick="exportJSON()">Esporta Backup JSON</button>
       </div>
     </div>
-
     <div class="table-wrap">
       <table>
         <thead>
@@ -822,36 +320,28 @@ order: -1;
     <div class="card-header">
       <span class="card-title">Roster · Aggiungi Giocatore</span>
     </div>
-
     <div class="form-row">
       <input type="number" id="new-num" placeholder="N°" style="width:70px">
       <input type="text" id="new-name" placeholder="Nome giocatore" style="flex:1;min-width:160px">
-
       <select id="new-role">
         <option value="PM">PM (Playmaker)</option>
         <option value="G">G (Guardia)</option>
         <option value="F">F (Ala)</option>
         <option value="C">C (Centro)</option>
       </select>
-
       <select id="new-status">
         <option value="court">In campo</option>
         <option value="bench">In panchina</option>
       </select>
-
       <button class="primary" onclick="addPlayer()">+ Aggiungi</button>
     </div>
   </div>
-
 </section>
-
-
 <script>
   if (localStorage.getItem("francostats_auth_ok") !== "true") {
     window.location.href = "login.html";
   }
 
-  /* FIREBASE FULL REALTIME SYNC */
   const DB_HOST = "francostats-default-rtdb.europe-west1.firebasedatabase.app";
   const LIVE_URL = "https://" + DB_HOST + "/live.json";
   const ROSTER_URL = "https://" + DB_HOST + "/roster.json";
@@ -860,14 +350,14 @@ order: -1;
   let livePushTimeout = null;
   let lastSyncedJson = "";
   let isTypingAwayName = false;
+  let timerInterval = null;
+  let dragInfo = null;
 
   function pushFullStateToCloud() {
     clearTimeout(livePushTimeout);
     livePushTimeout = setTimeout(async () => {
       try {
-        const payload = Object.assign({}, state, {
-          updatedAt: Date.now()
-        });
+        const payload = Object.assign({}, state, { updatedAt: Date.now() });
         const jsonStr = JSON.stringify(payload);
         lastSyncedJson = jsonStr;
         await fetch(LIVE_URL, {
@@ -891,10 +381,7 @@ order: -1;
 
       const incomingStr = JSON.stringify(cloudState);
       if (incomingStr === lastSyncedJson) return;
-
-      if (state.updatedAt && cloudState.updatedAt && state.updatedAt > cloudState.updatedAt) {
-        return;
-      }
+      if (state.updatedAt && cloudState.updatedAt && state.updatedAt > cloudState.updatedAt) return;
 
       lastSyncedJson = incomingStr;
       state = Object.assign({}, cloudState, {
@@ -906,7 +393,7 @@ order: -1;
       });
 
       localStorage.setItem("francostats_v15", JSON.stringify(state));
-      render(true);
+      render();
     } catch (e) {
       console.warn("Errore ricezione sync live:", e);
     }
@@ -914,12 +401,7 @@ order: -1;
 
   async function pushRosterToCloud() {
     try {
-      const cleanRoster = state.players.map(p => ({
-        id: p.id,
-        num: p.num,
-        name: p.name,
-        role: p.role
-      }));
+      const cleanRoster = state.players.map(p => ({ id: p.id, num: p.num, name: p.name, role: p.role }));
       await fetch(ROSTER_URL, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
@@ -931,7 +413,7 @@ order: -1;
   }
 
   async function saveMatchToArchiveCloud() {
-    if (!confirm("Vuoi salvare questa partita (Gattamelata " + state.homeScore + " - " + state.awayScore + " " + getAwayLabel() + ") nell'Archivio Cloud?")) return;
+    if (!confirm("Vuoi salvare questa partita (Gattamelata " + state.homeScore + " - " + state.awayScore + " " + getAwayLabel() + ") nell'Archivio Cloud?")) return false;
 
     const matchPayload = {
       id: Date.now(),
@@ -941,13 +423,7 @@ order: -1;
       awayName: getAwayLabel(),
       homeScore: state.homeScore,
       awayScore: state.awayScore,
-      players: state.players.map(p => ({
-        id: p.id,
-        num: p.num,
-        name: p.name,
-        role: p.role,
-        stats: p.stats
-      })),
+      players: state.players.map(p => ({ id: p.id, num: p.num, name: p.name, role: p.role, stats: p.stats })),
       shots: state.shots,
       logs: state.logs
     };
@@ -960,18 +436,15 @@ order: -1;
       });
       if (!res.ok) throw new Error("Errore HTTP " + res.status);
       alert("Partita salvata su Firebase! Ora è visibile su Archivio da tutti i dispositivi.");
+      return true;
     } catch (e) {
       alert("Errore salvataggio cloud: " + e.message);
+      return false;
     }
   }
 
-  /* STATE */
   function emptyStats() {
-    return {
-      sec: 0, pts: 0, m2: 0, a2: 0, m3: 0, a3: 0, m1: 0, a1: 0,
-      oreb: 0, dreb: 0, ast: 0, stl: 0, tov: 0, blk: 0,
-      blkr: 0, pf: 0, fd: 0
-    };
+    return { sec: 0, pts: 0, m2: 0, a2: 0, m3: 0, a3: 0, m1: 0, a1: 0, oreb: 0, dreb: 0, ast: 0, stl: 0, tov: 0, blk: 0, blkr: 0, pf: 0, fd: 0 };
   }
 
   function loadState() {
@@ -1012,132 +485,83 @@ order: -1;
   if (!state.awayName) state.awayName = "AVVERSARI";
   if (!Array.isArray(state.shots)) state.shots = [];
   if (!Array.isArray(state.logs)) state.logs = [];
-  state.players.forEach(p => {
-    p.stats = Object.assign(emptyStats(), p.stats || {});
-  });
+  state.players.forEach(p => { p.stats = Object.assign(emptyStats(), p.stats || {}); });
 
-  let timerInterval = null;
-  let dragInfo = null;
-  /* UTILITIES */
   function saveState(skipCloud) {
-    if (!skipCloud) {
-      state.updatedAt = Date.now();
-    }
+    if (!skipCloud) state.updatedAt = Date.now();
     localStorage.setItem("francostats_v15", JSON.stringify(state));
-    if (!skipCloud) {
-      pushFullStateToCloud();
-    }
+    if (!skipCloud) pushFullStateToCloud();
   }
 
   function formatTime(totalSec) {
     const s = Math.max(0, Math.floor(totalSec || 0));
-    return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+    const m = String(Math.floor(s / 60)).padStart(2, "0");
+    const r = String(s % 60).padStart(2, "0");
+    return m + ":" + r;
   }
 
-  function getCurrentClockText() {
-    return formatTime(state.seconds);
-  }
-
-  function getAwayLabel() {
-    return (state.awayName || "").trim() || "Avversari";
-  }
-
-  function updateAwayName(val) {
-    isTypingAwayName = true;
-    state.awayName = val;
-    saveState(false);
-    setTimeout(() => { isTypingAwayName = false; }, 1000);
-  }
-
-  function calcVAL(s) {
-    const missedFG = (s.a2 - s.m2) + (s.a3 - s.m3);
-    const missedFT = s.a1 - s.m1;
-    const pos = s.pts + s.oreb + s.dreb + s.ast + s.stl + s.blk + s.fd;
-    const neg = missedFG + missedFT + s.tov + (s.blkr || 0) + s.pf;
-    return pos - neg;
-  }
-
-  function calcOER(s) {
-    const poss = s.a2 + s.a3 + (0.44 * s.a1) + s.tov;
-    if (poss <= 0) return "0.0%";
-    return ((s.pts / poss) * 100).toFixed(1) + "%";
-  }
-
-  /* QUARTERS */
-  function setQuarter(q) {
-    state.quarter = q;
-    state.courtFilter = q;
-    state.selectedShotId = null;
-    render();
-  }
-
-  function setCourtFilter(filter) {
-    state.courtFilter = filter;
-    state.selectedShotId = null;
-    render();
-  }
-
-  /* SCORE AND TIMEOUTS */
-  function changeTimeout(team, delta) {
-    if (team === "home") state.homeTO = Math.max(0, state.homeTO + delta);
-    else state.awayTO = Math.max(0, state.awayTO + delta);
-
-    if (delta > 0) {
-      state.logs.unshift({
-        quarter: state.quarter,
-        time: getCurrentClockText(),
-        text: "Timeout " + (team === "home" ? "Gattamelata Padova" : getAwayLabel()),
-        type: "TO",
-        team: team
-      });
-    }
-
-    state.selectedLogIndex = null;
-    render();
-  }
-
+  function getAwayLabel() { return (state.awayName || "AVVERSARI").trim() || "AVVERSARI"; }
+  function updateAwayName(val) { state.awayName = val; saveState(); }
   function addAwayScore(pts) {
-    state.awayScore = Math.max(0, state.awayScore + pts);
+    state.awayScore = Math.max(0, (state.awayScore || 0) + pts);
+    addLog("[" + getAwayLabel() + "] +" + pts + " punti");
+    saveState();
+    render();
+  }
+  function changeTimeout(team, delta) {
+    if (team === "home") state.homeTO = Math.max(0, (state.homeTO || 0) + delta);
+    else state.awayTO = Math.max(0, (state.awayTO || 0) + delta);
+    saveState();
+    render();
+  }
+  function setQuarter(q) { state.quarter = q; saveState(); render(); }
 
-    state.logs.unshift({
-      quarter: state.quarter,
-      time: getCurrentClockText(),
-      text: getAwayLabel() + " " + (pts > 0 ? "+" + pts : pts) + " pt",
-      type: "AWAY",
-      pts: pts
-    });
+  function toggleClock() {
+    if (timerInterval) { stopClock(); return; }
+    const btn = document.getElementById("clock-btn");
+    if (btn) btn.textContent = "⏸ In corso";
+    timerInterval = setInterval(() => {
+      if (state.seconds > 0) {
+        state.seconds--;
+        state.players.forEach(p => { if (p.onCourt) p.stats.sec = (p.stats.sec || 0) + 1; });
+        document.getElementById("clock-display").textContent = formatTime(state.seconds);
+        if (state.seconds % 5 === 0) saveState();
+      } else {
+        stopClock();
+      }
+    }, 1000);
+  }
 
-    state.selectedLogIndex = null;
+  function stopClock() {
+    if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+    const btn = document.getElementById("clock-btn");
+    if (btn) btn.textContent = "▶ Avvia";
+    saveState();
     render();
   }
 
-  /* PLAYERS */
-  function selectPlayer(id) {
-    state.selectedPlayerId = id;
-    render();
-  }
+  function resetClock() { stopClock(); state.seconds = 600; saveState(); render(); }
 
-  function toggleCourt(id, event) {
-    event.stopPropagation();
+  async function endMatch() {
+    stopClock();
+    const saved = await saveMatchToArchiveCloud();
+    if (saved && confirm("Partita terminata e salvata! Vuoi aprire ora l'Archivio Partite?")) {
+      window.location.href = "archivio.html";
+    }
+  }
+  function selectPlayer(id) { state.selectedPlayerId = (state.selectedPlayerId === id) ? null : id; render(); }
+
+  function toggleCourtStatus(id, e) {
+    if (e) e.stopPropagation();
     const p = state.players.find(x => x.id === id);
     if (!p) return;
-
     if (!p.onCourt && state.players.filter(x => x.onCourt).length >= 5) {
-      alert("Ci sono già 5 giocatori in campo! Metti prima qualcuno in panchina.");
+      alert("Ci sono già 5 giocatori in campo! Fai prima uscire qualcuno.");
       return;
     }
-
     p.onCourt = !p.onCourt;
-    if (!p.onCourt && state.selectedPlayerId === id) state.selectedPlayerId = null;
-
-    state.logs.unshift({
-      quarter: state.quarter,
-      time: getCurrentClockText(),
-      text: "#" + p.num + " " + p.name + " — " + (p.onCourt ? "Entra in campo" : "Esce in panchina"),
-      type: "SUB"
-    });
-
-    state.selectedLogIndex = null;
+    addLog("Cambio: #" + p.num + " " + p.name + (p.onCourt ? " entra in campo" : " va in panchina"));
+    saveState();
     render();
   }
 
@@ -1145,771 +569,501 @@ order: -1;
     const num = parseInt(document.getElementById("new-num").value, 10);
     const name = document.getElementById("new-name").value.trim();
     const role = document.getElementById("new-role").value;
-    const onCourt = document.getElementById("new-status").value === "court";
-
-    if (isNaN(num) || !name) {
-      alert("Inserisci numero di maglia e nome del giocatore.");
-      return;
-    }
-
-    if (state.players.some(p => p.num === num)) {
-      alert("Questo numero di maglia è già presente nel roster.");
-      return;
-    }
-
-    if (onCourt && state.players.filter(p => p.onCourt).length >= 5) {
-      alert("Ci sono già 5 giocatori in campo!");
-      return;
-    }
-
-    const newId = state.players.length ? Math.max(...state.players.map(p => p.id)) + 1 : 1;
-
-    state.players.push({
-      id: newId,
-      num: num,
-      name: name,
-      role: role,
-      onCourt: onCourt,
-      stats: emptyStats()
-    });
-
+    const status = document.getElementById("new-status").value;
+    if (isNaN(num) || !name) { alert("Inserisci numero di maglia e nome del giocatore."); return; }
+    const onCourt = (status === "court" && state.players.filter(p => p.onCourt).length < 5);
+    state.players.push({ id: Date.now(), num, name, role, onCourt, stats: emptyStats() });
     document.getElementById("new-num").value = "";
     document.getElementById("new-name").value = "";
     pushRosterToCloud();
+    saveState();
     render();
   }
 
-  function removePlayer(id) {
-    const p = state.players.find(x => x.id === id);
-    if (!p) return;
-
-    if (!confirm("Rimuovere #" + p.num + " " + p.name + " dal roster?")) return;
-
-    if (p.stats.pts || p.stats.a2 || p.stats.a3 || p.stats.a1 ||
-        p.stats.oreb || p.stats.dreb || p.stats.ast || p.stats.stl ||
-        p.stats.tov || p.stats.blk || p.stats.blkr || p.stats.pf || p.stats.fd) {
-      if (!confirm("Questo giocatore ha già delle statistiche. Vuoi comunque rimuoverlo?")) return;
-    }
-
-    state.players = state.players.filter(x => x.id !== id);
-    state.shots = state.shots.filter(s => s.playerId !== id);
-    state.logs = state.logs.filter(l => l.playerId !== id);
-
-    if (state.selectedPlayerId === id) state.selectedPlayerId = null;
-    pushRosterToCloud();
-    render();
-  }
-
-  /* COURT COORDINATES */
-  function getSvgCoords(clientX, clientY) {
-    const svg = document.getElementById("court");
-    const rect = svg.getBoundingClientRect();
-
-    return {
-      x: Math.max(8, Math.min(492, ((clientX - rect.left) / rect.width) * 500)),
-      y: Math.max(8, Math.min(462, ((clientY - rect.top) / rect.height) * 470))
-    };
-  }
+  function setCourtFilter(f) { state.courtFilter = f; render(); }
 
   function isThreePointer(x, y) {
-    if (y <= 96) return x <= 42 || x >= 458;
-    return Math.hypot(x - 250, y - 95.5) >= 212;
+    if (y <= 140) return (x < 30 || x > 470);
+    const dx = x - 250;
+    const dy = y - 140;
+    return Math.sqrt(dx * dx + dy * dy) > 225;
   }
 
-  function getDefaultShotPosition(count) {
-    const offset = (count % 9 - 4) * 18;
-    const row = Math.floor(count / 9) * 16;
-    return { x: 250 + offset, y: 115 + row };
-  }
-
-  function clearShots() {
-    if (state.courtFilter === "ALL") state.shots = [];
-    else state.shots = state.shots.filter(s => s.quarter !== state.courtFilter);
-
-    const removedIds = new Set(
-      state.logs.filter(l => l.shotId && !state.shots.some(s => s.id === l.shotId)).map(l => l.shotId)
-    );
-
-    state.logs = state.logs.filter(l => !removedIds.has(l.shotId));
-    state.pendingShot = null;
+  const courtSvg = document.getElementById("court");
+  courtSvg.addEventListener("click", (e) => {
+    if (e.target.closest(".shot-marker")) return;
+    const p = state.players.find(x => x.id === state.selectedPlayerId);
+    if (!p) { alert("Seleziona prima un giocatore dal quintetto!"); return; }
+    const rect = courtSvg.getBoundingClientRect();
+    const cx = e.touches ? e.touches[0].clientX : e.clientX;
+    const cy = e.touches ? e.touches[0].clientY : e.clientY;
+    const x = Math.round(((cx - rect.left) / rect.width) * 500);
+    const y = Math.round(((cy - rect.top) / rect.height) * 470);
+    state.pendingShot = { x, y, is3: isThreePointer(x, y) };
     state.selectedShotId = null;
     render();
-  }
-  /* SHOTS */
+  });
+
   function registerShotOutcome(made) {
     const p = state.players.find(x => x.id === state.selectedPlayerId);
-
-    if (!p) {
-      alert("Seleziona prima un giocatore dal quintetto in campo.");
-      return;
-    }
-
-    const count = state.shots.filter(s => s.quarter === state.quarter).length;
-    const pos = state.pendingShot || getDefaultShotPosition(count);
-    const is3 = isThreePointer(pos.x, pos.y);
-
-    const statType = is3
-      ? (made ? "3PT_MADE" : "3PT_MISS")
-      : (made ? "2PT_MADE" : "2PT_MISS");
-
-    const label = is3
-      ? (made ? "Canestro 3 PT (+3)" : "Errore 3 PT")
-      : (made ? "Canestro 2 PT (+2)" : "Errore 2 PT");
-
-    applyStatDelta(p, statType, 1);
-
-    const shotId = Date.now() + Math.random();
-
-    state.shots.push({
-      id: shotId,
-      x: pos.x,
-      y: pos.y,
-      made: made,
-      is3Pt: is3,
-      statType: statType,
-      quarter: state.quarter,
-      playerId: p.id
-    });
-
+    if (!p) { alert("Seleziona prima un giocatore!"); return; }
+    const shotData = state.pendingShot || { x: 250, y: 110, is3: false };
+    const pts = shotData.is3 ? 3 : 2;
+    if (shotData.is3) { p.stats.a3++; if (made) { p.stats.m3++; p.stats.pts += 3; state.homeScore += 3; } }
+    else { p.stats.a2++; if (made) { p.stats.m2++; p.stats.pts += 2; state.homeScore += 2; } }
+    state.shots.push({ id: Date.now(), playerId: p.id, playerNum: p.num, playerName: p.name, quarter: state.quarter, x: shotData.x, y: shotData.y, is3: shotData.is3, made });
+    addLog("#" + p.num + " " + p.name + " - Tiro da " + pts + "PT " + (made ? "SEGNATO ✓" : "SBAGLIATO ✕"));
     state.pendingShot = null;
-    state.selectedShotId = null;
-
-    state.logs.unshift({
-      quarter: state.quarter,
-      time: getCurrentClockText(),
-      playerId: p.id,
-      statType: statType,
-      shotId: shotId,
-      text: "#" + p.num + " " + p.name + " — " + label
-    });
-
-    state.selectedLogIndex = null;
-    render();
-  }
-
-  function applyStatDelta(p, type, dir) {
-    const s = p.stats;
-
-    if (type === "2PT_MADE") {
-      s.m2 += dir; s.a2 += dir; s.pts += 2 * dir;
-      state.homeScore = Math.max(0, state.homeScore + 2 * dir);
-    }
-    if (type === "2PT_MISS") s.a2 += dir;
-
-    if (type === "3PT_MADE") {
-      s.m3 += dir; s.a3 += dir; s.pts += 3 * dir;
-      state.homeScore = Math.max(0, state.homeScore + 3 * dir);
-    }
-    if (type === "3PT_MISS") s.a3 += dir;
-
-    if (type === "FT_MADE") {
-      s.m1 += dir; s.a1 += dir; s.pts += dir;
-      state.homeScore = Math.max(0, state.homeScore + dir);
-    }
-    if (type === "FT_MISS") s.a1 += dir;
-
-    if (type === "OREB") s.oreb += dir;
-    if (type === "DREB") s.dreb += dir;
-    if (type === "STL") s.stl += dir;
-    if (type === "TOV") s.tov += dir;
-    if (type === "BLK_MADE") s.blk += dir;
-    if (type === "BLK_REC") s.blkr = (s.blkr || 0) + dir;
-    if (type === "PF") s.pf += dir;
-    if (type === "FD") s.fd += dir;
-    if (type === "AST") s.ast += dir;
-  }
-
-  function deleteShotById(shotId) {
-    const idx = state.shots.findIndex(s => s.id === shotId);
-    if (idx === -1) return;
-
-    const shot = state.shots[idx];
-    const p = state.players.find(x => x.id === shot.playerId);
-
-    if (p) {
-      const type = shot.statType || (
-        shot.is3Pt
-          ? (shot.made ? "3PT_MADE" : "3PT_MISS")
-          : (shot.made ? "2PT_MADE" : "2PT_MISS")
-      );
-      applyStatDelta(p, type, -1);
-    }
-
-    state.shots.splice(idx, 1);
-    state.logs = state.logs.filter(l => l.shotId !== shotId);
-    state.selectedShotId = null;
-    state.selectedLogIndex = null;
+    saveState();
     render();
   }
 
   function deleteSelectedShot() {
-    if (state.selectedShotId !== null) deleteShotById(state.selectedShotId);
-  }
-
-  function deselectShot() {
+    if (!state.selectedShotId) return;
+    state.shots = state.shots.filter(s => s.id !== state.selectedShotId);
     state.selectedShotId = null;
-    renderShots();
+    saveState();
+    render();
   }
 
-  function updateShotZoneOnDrag(shot) {
-    const newIs3 = isThreePointer(shot.x, shot.y);
-    if (newIs3 === shot.is3Pt) return;
-
-    const p = state.players.find(x => x.id === shot.playerId);
-
-    const oldType = shot.statType;
-    const newType = newIs3
-      ? (shot.made ? "3PT_MADE" : "3PT_MISS")
-      : (shot.made ? "2PT_MADE" : "2PT_MISS");
-
-    if (p) {
-      applyStatDelta(p, oldType, -1);
-      applyStatDelta(p, newType, 1);
-    }
-
-    shot.is3Pt = newIs3;
-    shot.statType = newType;
-
-    const log = state.logs.find(l => l.shotId === shot.id);
-    if (log && p) {
-      log.statType = newType;
-      log.text = "#" + p.num + " " + p.name + " — " + (newIs3 ? "Canestro 3 PT" : "Canestro 2 PT") + (shot.made ? " (+punti)" : " (Errore)");
-    }
-  }
-
-  /* OTHER STATISTICS */
   function registerStat(type) {
     const p = state.players.find(x => x.id === state.selectedPlayerId);
-
-    if (!p) {
-      alert("Seleziona prima un giocatore dal quintetto in campo.");
-      return;
+    if (!p) { alert("Seleziona prima un giocatore!"); return; }
+    const s = p.stats;
+    let label = "";
+    switch (type) {
+      case "FT_MADE": s.a1++; s.m1++; s.pts++; state.homeScore++; label = "Tiro Libero SEGNATO ✓"; break;
+      case "FT_MISS": s.a1++; label = "Tiro Libero SBAGLIATO ✕"; break;
+      case "OREB": s.oreb++; label = "Rimbalzo Offensivo"; break;
+      case "DREB": s.dreb++; label = "Rimbalzo Difensivo"; break;
+      case "STL": s.stl++; label = "Palla Recuperata"; break;
+      case "TOV": s.tov++; label = "Palla Persa"; break;
+      case "BLK_MADE": s.blk++; label = "Stoppata Fatta"; break;
+      case "BLK_REC": s.blkr++; label = "Stoppata Subita"; break;
+      case "PF": s.pf++; label = "Fallo Commesso"; break;
+      case "FD": s.fd++; label = "Fallo Subito"; break;
+      case "AST": s.ast++; label = "Assist"; break;
     }
-
-    const labels = {
-      FT_MADE: "Libero Segnato (+1)",
-      FT_MISS: "Libero Sbagliato",
-      OREB: "Rimbalzo Offensivo",
-      DREB: "Rimbalzo Difensivo",
-      STL: "Palla Recuperata",
-      TOV: "Palla Persa",
-      BLK_MADE: "Stoppata Fatta",
-      BLK_REC: "Stoppata Ricevuta",
-      PF: "Fallo Commesso",
-      FD: "Fallo Subito",
-      AST: "Assist"
-    };
-
-    applyStatDelta(p, type, 1);
-
-    state.logs.unshift({
-      quarter: state.quarter,
-      time: getCurrentClockText(),
-      playerId: p.id,
-      statType: type,
-      shotId: null,
-      text: "#" + p.num + " " + p.name + " — " + labels[type]
-    });
-
-    state.selectedLogIndex = null;
+    addLog("#" + p.num + " " + p.name + " - " + label);
+    saveState();
     render();
   }
 
-  /* LOG */
-  function revertLogEntry(entry) {
-    if (!entry) return;
-
-    if (entry.type === "AWAY") {
-      state.awayScore = Math.max(0, state.awayScore - (entry.pts || 0));
-      return;
-    }
-
-    if (entry.type === "TO") {
-      if (entry.team === "home") state.homeTO = Math.max(0, state.homeTO - 1);
-      else state.awayTO = Math.max(0, state.awayTO - 1);
-      return;
-    }
-
-    if (entry.playerId && entry.statType) {
-      const p = state.players.find(x => x.id === entry.playerId);
-      if (p) applyStatDelta(p, entry.statType, -1);
-    }
-
-    if (entry.shotId) {
-      state.shots = state.shots.filter(s => s.id !== entry.shotId);
-      if (state.selectedShotId === entry.shotId) state.selectedShotId = null;
-    }
+  function addLog(text) {
+    state.logs.unshift({ quarter: state.quarter, time: formatTime(state.seconds), text });
+    if (state.logs.length > 100) state.logs.pop();
   }
-
-  function selectLogRow(idx) {
-    state.selectedLogIndex = state.selectedLogIndex === idx ? null : idx;
-    render();
-  }
-
-  function deleteLogAtIndex(idx, event) {
-    if (event) event.stopPropagation();
-
-    const entry = state.logs[idx];
-    if (!entry) return;
-
-    revertLogEntry(entry);
-    state.logs.splice(idx, 1);
-    state.selectedLogIndex = null;
-    render();
-  }
-
+  function selectLog(idx) { state.selectedLogIndex = (state.selectedLogIndex === idx) ? null : idx; render(); }
   function deleteSelectedLog() {
-    if (state.selectedLogIndex !== null) deleteLogAtIndex(state.selectedLogIndex);
-  }
-
-  function clearLogs() {
-    if (!confirm("Vuoi svuotare la cronologia? Le statistiche non verranno modificate.")) return;
-    state.logs = [];
+    if (state.selectedLogIndex === null) return;
+    state.logs.splice(state.selectedLogIndex, 1);
     state.selectedLogIndex = null;
+    saveState();
     render();
   }
 
-  /* RESET MATCH */
-  function resetMatch() {
-    if (!confirm("Vuoi azzerare tutti i dati della partita e iniziare da capo?")) return;
-
-    clearInterval(timerInterval);
-    timerInterval = null;
-
-    state.quarter = "1° Quarto";
-    state.courtFilter = "ALL";
-    state.seconds = 600;
-    state.homeScore = 0;
-    state.awayScore = 0;
-    state.homeTO = 0;
-    state.awayTO = 0;
-    state.selectedPlayerId = null;
-    state.selectedShotId = null;
-    state.selectedLogIndex = null;
-    state.pendingShot = null;
-    state.shots = [];
-    state.logs = [];
-
-    state.players.forEach(p => { p.stats = emptyStats(); });
-
-    document.getElementById("clock-btn").textContent = "▶ Avvia";
-    render();
+  function calcVAL(st) {
+    const missedFG = ((st.a2 || 0) - (st.m2 || 0)) + ((st.a3 || 0) - (st.m3 || 0));
+    const missedFT = ((st.a1 || 0) - (st.m1 || 0));
+    return (st.pts || 0) + (st.oreb || 0) + (st.dreb || 0) + (st.ast || 0) + (st.stl || 0) + (st.blk || 0) + (st.fd || 0)
+           - missedFG - missedFT - (st.tov || 0) - (st.blkr || 0) - (st.pf || 0);
   }
 
-  /* CLOCK */
-  function updateClockDisplay() {
+  function render() {
+    document.getElementById("home-score").textContent = state.homeScore || 0;
+    document.getElementById("away-score").textContent = state.awayScore || 0;
+    document.getElementById("home-to").textContent = state.homeTO || 0;
+    document.getElementById("away-to").textContent = state.awayTO || 0;
     document.getElementById("clock-display").textContent = formatTime(state.seconds);
-  }
+    if (!isTypingAwayName) document.getElementById("away-name-input").value = state.awayName || "AVVERSARI";
 
-  function toggleClock() {
-    const btn = document.getElementById("clock-btn");
-
-    if (timerInterval) {
-      clearInterval(timerInterval);
-      timerInterval = null;
-      btn.textContent = "▶ Avvia";
-      saveState(false);
-      return;
-    }
-
-    if (state.seconds <= 0) return;
-
-    btn.textContent = "⏸ Pausa";
-
-    timerInterval = setInterval(() => {
-      if (state.seconds > 0) {
-        state.seconds--;
-
-        state.players.forEach(p => {
-          if (p.onCourt) p.stats.sec = (p.stats.sec || 0) + 1;
-        });
-
-        render();
-      } else {
-        clearInterval(timerInterval);
-        timerInterval = null;
-        btn.textContent = "▶ Avvia";
-        saveState(false);
-      }
-    }, 1000);
-  }
-
-  function resetClock() {
-    clearInterval(timerInterval);
-    timerInterval = null;
-    state.seconds = 600;
-    updateClockDisplay();
-    document.getElementById("clock-btn").textContent = "▶ Avvia";
-    saveState(false);
-  }
-  /* COURT RENDERING */
-  function renderShots() {
-    const layer = document.getElementById("shots-layer");
-    const summary = document.getElementById("court-summary");
-    const selBar = document.getElementById("shot-selection-bar");
-    if (!layer) return;
-
-    let visible = state.shots.filter(s =>
-      state.courtFilter === "ALL" || s.quarter === state.courtFilter
-    );
-
-    if (state.selectedPlayerId !== null) {
-      visible = visible.filter(s => s.playerId === state.selectedPlayerId);
-    }
-
-    const made = visible.filter(s => s.made).length;
-    const miss = visible.filter(s => !s.made).length;
-    const player = state.players.find(p => p.id === state.selectedPlayerId);
-
-    summary.innerHTML =
-      '<div class="court-player-banner ' + (player ? "" : "empty") + '">' +
-      (player ? "#" + player.num + " " + escapeHTML(player.name) : "Tutti i giocatori") +
-      "</div>" +
-      '<span><strong style="color:var(--success)">● Segnati: ' + made +
-      '</strong> · <strong style="color:var(--danger)">✕ Sbagliati: ' + miss + "</strong></span>";
-
-    const active = state.shots.find(s => s.id === state.selectedShotId);
-
-    if (active) {
-      const sp = state.players.find(p => p.id === active.playerId);
-      selBar.style.display = "flex";
-      selBar.innerHTML =
-        "<span>Selezionato: <strong>" + (sp ? "#" + sp.num + " " + escapeHTML(sp.name) : "Giocatore") +
-        "</strong> · " + (active.is3Pt ? "3 PT" : "2 PT") + " (" + (active.made ? "Segnato" : "Errore") + ", " + escapeHTML(active.quarter) + ")</span>" +
-        '<div style="display:flex;gap:6px">' +
-        '<button class="danger" onclick="deleteSelectedShot()">✕ Elimina tiro</button>' +
-        '<button onclick="deselectShot()">Deseleziona</button>' +
-        "</div>";
-    } else {
-      selBar.style.display = "none";
-      selBar.innerHTML = "";
-    }
-
-    let html = "";
-
-    if (state.pendingShot) {
-      const pos = state.pendingShot;
-      html +=
-        '<g pointer-events="none">' +
-        '<circle cx="' + pos.x + '" cy="' + pos.y + '" r="11" fill="rgba(236,72,153,.25)" stroke="#ec4899" stroke-width="2" stroke-dasharray="3,2"/>' +
-        '<circle cx="' + pos.x + '" cy="' + pos.y + '" r="3" fill="#ec4899"/>' +
-        '<text x="' + pos.x + '" y="' + (pos.y - 15) + '" fill="#fafafa" font-size="10" font-weight="800" text-anchor="middle">' +
-        (isThreePointer(pos.x, pos.y) ? "3PT" : "2PT") +
-        "</text></g>";
-    }
-
-    visible.forEach(s => {
-      const selected = s.id === state.selectedShotId;
-      const ring = selected
-        ? '<circle cx="' + s.x + '" cy="' + s.y + '" r="13" fill="none" stroke="#ec4899" stroke-width="2"/>'
-        : "";
-
-      const markerBody = s.made
-        ? '<circle cx="' + s.x + '" cy="' + s.y + '" r="7.5" fill="#22c55e" stroke="#052e16" stroke-width="1.5"/>'
-        : '<circle cx="' + s.x + '" cy="' + s.y + '" r="10" fill="transparent"/>' +
-          '<line x1="' + (s.x - 5.5) + '" y1="' + (s.y - 5.5) + '" x2="' + (s.x + 5.5) + '" y2="' + (s.y + 5.5) + '" stroke="#ef4444" stroke-width="2.8" stroke-linecap="round"/>' +
-          '<line x1="' + (s.x + 5.5) + '" y1="' + (s.y - 5.5) + '" x2="' + (s.x - 5.5) + '" y2="' + (s.y + 5.5) + '" stroke="#ef4444" stroke-width="2.8" stroke-linecap="round"/>';
-
-      html += '<g class="shot-marker" data-shot-id="' + s.id + '">' + ring + markerBody + "</g>";
-    });
-
-    layer.innerHTML = html;
-  }
-
-  /* COURT EVENTS */
-  (function initCourtEvents() {
-    const svg = document.getElementById("court");
-    if (!svg) return;
-
-    svg.addEventListener("pointerdown", e => {
-      const marker = e.target.closest(".shot-marker");
-
-      if (marker) {
-        e.stopPropagation();
-
-        const shotId = Number(marker.getAttribute("data-shot-id"));
-        const shot = state.shots.find(s => s.id === shotId);
-
-        if (shot) {
-          state.selectedShotId = shotId;
-          state.pendingShot = null;
-          dragInfo = {
-            shotId: shotId,
-            startX: e.clientX,
-            startY: e.clientY,
-            moved: false
-          };
-
-          svg.setPointerCapture(e.pointerId);
-          renderShots();
-        }
-        return;
-      }
-
-      state.pendingShot = getSvgCoords(e.clientX, e.clientY);
-      state.selectedShotId = null;
-      renderShots();
-    });
-
-    svg.addEventListener("pointermove", e => {
-      if (!dragInfo) return;
-
-      const dx = Math.abs(e.clientX - dragInfo.startX);
-      const dy = Math.abs(e.clientY - dragInfo.startY);
-
-      if (dx > 3 || dy > 3) dragInfo.moved = true;
-
-      if (dragInfo.moved) {
-        const shot = state.shots.find(s => s.id === dragInfo.shotId);
-
-        if (shot) {
-          const pos = getSvgCoords(e.clientX, e.clientY);
-          shot.x = pos.x;
-          shot.y = pos.y;
-          updateShotZoneOnDrag(shot);
-          renderShots();
-        }
-      }
-    });
-
-    svg.addEventListener("pointerup", e => {
-      if (!dragInfo) return;
-
-      const moved = dragInfo.moved;
-      dragInfo = null;
-
-      if (svg.hasPointerCapture(e.pointerId)) {
-        svg.releasePointerCapture(e.pointerId);
-      }
-
-      if (moved) render();
-    });
-
-    svg.addEventListener("pointercancel", () => {
-      if (dragInfo) {
-        dragInfo = null;
-        render();
-      }
-    });
-
-    svg.addEventListener("dblclick", e => {
-      const marker = e.target.closest(".shot-marker");
-      if (marker) {
-        e.stopPropagation();
-        deleteShotById(Number(marker.getAttribute("data-shot-id")));
-      }
-    });
-  })();
-  /* MAIN RENDER */
-  function render(skipCloud) {
-    saveState(skipCloud);
-    updateClockDisplay();
-
-    document.getElementById("home-score").textContent = state.homeScore;
-    document.getElementById("away-score").textContent = state.awayScore;
-    document.getElementById("home-to").textContent = state.homeTO;
-    document.getElementById("away-to").textContent = state.awayTO;
-
-    const awayInput = document.getElementById("away-name-input");
-    if (document.activeElement !== awayInput) awayInput.value = state.awayName;
-
-    document.querySelectorAll(".q-btn").forEach(b => {
-      b.classList.toggle("active", b.textContent === state.quarter);
-    });
-
-    const filterMap = {
-      "Tutti": "ALL",
-      "1°": "1° Quarto",
-      "2°": "2° Quarto",
-      "3°": "3° Quarto",
-      "4°": "4° Quarto"
-    };
-
+    document.querySelectorAll(".q-btn").forEach(b => b.classList.toggle("active", b.textContent === state.quarter));
     document.querySelectorAll(".cf-btn").forEach(b => {
-      b.classList.toggle("active", filterMap[b.textContent] === state.courtFilter);
+      const m = b.getAttribute("onclick").match(/'([^']+)'/);
+      b.classList.toggle("active", m && m[1] === state.courtFilter);
     });
 
-    const courtDiv = document.getElementById("court-players");
-    const benchDiv = document.getElementById("bench-players");
-
-    courtDiv.innerHTML = "";
-    benchDiv.innerHTML = "";
-
-    const onCourt = state.players.filter(p => p.onCourt);
-
-    document.getElementById("on-court-count").textContent = onCourt.length + "/5";
+    const courtList = document.getElementById("court-players");
+    const benchList = document.getElementById("bench-players");
+    courtList.innerHTML = "";
+    benchList.innerHTML = "";
+    document.getElementById("on-court-count").textContent = state.players.filter(p => p.onCourt).length + "/5";
 
     state.players.forEach(p => {
-      const el = document.createElement("div");
-
-      el.className = "player-card" + (state.selectedPlayerId === p.id ? " selected" : "");
-
-      if (p.onCourt) el.onclick = () => selectPlayer(p.id);
-
-      el.innerHTML =
-        '<div class="p-info">' +
-        '<div class="p-num">#' + p.num + "</div>" +
-        "<div>" +
-        '<div class="p-name">' + escapeHTML(p.name) +
-        ' <span style="color:var(--text-muted);font-size:11px">(' + escapeHTML(p.role) + ")</span>" +
-        "</div>" +
-        '<div class="p-meta">' + p.stats.pts + " PTS · " + p.stats.pf + " FALLI</div>" +
-        "</div></div>" +
-        '<button class="toggle-court">' + (p.onCourt ? "↓ Panchina" : "↑ Campo") + "</button>";
-
-      el.querySelector(".toggle-court").onclick = e => toggleCourt(p.id, e);
-
-      if (p.onCourt) courtDiv.appendChild(el);
-      else benchDiv.appendChild(el);
+      const card = document.createElement("div");
+      card.className = "player-card" + (p.id === state.selectedPlayerId ? " selected" : "");
+      card.onclick = () => selectPlayer(p.id);
+      const reb = (p.stats.oreb || 0) + (p.stats.dreb || 0);
+      card.innerHTML = '<div class="p-info"><div class="p-num">#' + p.num + '</div><div><div class="p-name">' + p.name + '</div><div class="p-meta">' + p.stats.pts + ' PTS · ' + reb + ' RIM · ' + p.stats.pf + ' FF</div></div></div><button onclick="toggleCourtStatus(' + p.id + ', event)">' + (p.onCourt ? "Panchina" : "In Campo") + '</button>';
+      if (p.onCourt) courtList.appendChild(card);
+      else benchList.appendChild(card);
     });
 
-    const selected = state.players.find(p => p.id === state.selectedPlayerId);
+    const selP = state.players.find(p => p.id === state.selectedPlayerId);
+    document.getElementById("selected-player-label").textContent = selP ? ("#" + selP.num + " " + selP.name) : "—";
 
-    document.getElementById("selected-player-label").textContent =
-      selected ? "#" + selected.num + " " + selected.name : "—";
+    const summary = document.getElementById("court-summary");
+    if (state.pendingShot) summary.innerHTML = '<span class="court-player-banner">Tiro da ' + (state.pendingShot.is3 ? "3PT" : "2PT") + ' pronto</span><span>Premi CANESTRO o ERRORE</span>';
+    else if (selP) summary.innerHTML = '<span class="court-player-banner">#' + selP.num + ' ' + selP.name + '</span><span>Tocca sul campo per posizione tiro</span>';
+    else summary.innerHTML = '<span class="court-player-banner empty">Nessun giocatore selezionato</span>';
 
-    const deleteBtn = document.getElementById("delete-selected-log-btn");
-
-    if (state.selectedLogIndex !== null && state.logs[state.selectedLogIndex]) {
-      deleteBtn.style.display = "inline-block";
+    const selBar = document.getElementById("shot-selection-bar");
+    if (state.selectedShotId) {
+      selBar.style.display = "flex";
+      selBar.innerHTML = '<span>Tiro selezionato sul campo</span><button class="danger" onclick="deleteSelectedShot()">✕ Elimina tiro</button>';
     } else {
-      state.selectedLogIndex = null;
-      deleteBtn.style.display = "none";
+      selBar.style.display = "none";
     }
 
-    const logDiv = document.getElementById("live-log");
+    const layer = document.getElementById("shots-layer");
+    layer.innerHTML = "";
+    state.shots.filter(s => (state.courtFilter === "ALL" || s.quarter === state.courtFilter) && (!state.selectedPlayerId || s.playerId === state.selectedPlayerId)).forEach(s => {
+      const c = document.createElementNS("http://w3.org", "circle");
+      c.setAttribute("class", "shot-marker");
+      c.setAttribute("cx", s.x);
+      c.setAttribute("cy", s.y);
+      c.setAttribute("r", s.id === state.selectedShotId ? "9" : "6.5");
+      c.setAttribute("fill", s.made ? "#22c55e" : "#ef4444");
+      c.setAttribute("stroke", s.id === state.selectedShotId ? "#fff" : "#000");
+      c.setAttribute("stroke-width", "2");
+      c.onclick = (e) => { e.stopPropagation(); state.selectedShotId = (state.selectedShotId === s.id) ? null : s.id; render(); };
+      layer.appendChild(c);
+    });
 
-    if (state.logs.length === 0) {
-      logDiv.innerHTML = '<div style="color:var(--text-muted);font-size:12px">Nessuna azione registrata.</div>';
+    if (state.pendingShot) {
+      const pc = document.createElementNS("http://w3.org", "circle");
+      pc.setAttribute("cx", state.pendingShot.x);
+      pc.setAttribute("cy", state.pendingShot.y);
+      pc.setAttribute("r", "8");
+      pc.setAttribute("fill", "#ec4899");
+      pc.setAttribute("stroke", "#fff");
+      pc.setAttribute("stroke-width", "2");
+      layer.appendChild(pc);
+    }
+
+    const logBox = document.getElementById("live-log");
+    document.getElementById("delete-selected-log-btn").style.display = state.selectedLogIndex !== null ? "inline-block" : "none";
+    logBox.innerHTML = state.logs.length === 0
+      ? '<div style="color:var(--text-muted);font-size:12px">Nessuna azione registrata.</div>'
+  function selectPlayer(id) { state.selectedPlayerId = (state.selectedPlayerId === id) ? null : id; render(); }
+
+  function toggleCourtStatus(id, e) {
+    if (e) e.stopPropagation();
+    const p = state.players.find(x => x.id === id);
+    if (!p) return;
+    if (!p.onCourt && state.players.filter(x => x.onCourt).length >= 5) {
+      alert("Ci sono già 5 giocatori in campo! Fai prima uscire qualcuno.");
+      return;
+    }
+    p.onCourt = !p.onCourt;
+    addLog("Cambio: #" + p.num + " " + p.name + (p.onCourt ? " entra in campo" : " va in panchina"));
+    saveState();
+    render();
+  }
+
+  function addPlayer() {
+    const num = parseInt(document.getElementById("new-num").value, 10);
+    const name = document.getElementById("new-name").value.trim();
+    const role = document.getElementById("new-role").value;
+    const status = document.getElementById("new-status").value;
+    if (isNaN(num) || !name) { alert("Inserisci numero di maglia e nome del giocatore."); return; }
+    const onCourt = (status === "court" && state.players.filter(p => p.onCourt).length < 5);
+    state.players.push({ id: Date.now(), num, name, role, onCourt, stats: emptyStats() });
+    document.getElementById("new-num").value = "";
+    document.getElementById("new-name").value = "";
+    pushRosterToCloud();
+    saveState();
+    render();
+  }
+
+  function setCourtFilter(f) { state.courtFilter = f; render(); }
+
+  function isThreePointer(x, y) {
+    if (y <= 140) return (x < 30 || x > 470);
+    const dx = x - 250;
+    const dy = y - 140;
+    return Math.sqrt(dx * dx + dy * dy) > 225;
+  }
+
+  const courtSvg = document.getElementById("court");
+  courtSvg.addEventListener("click", (e) => {
+    if (e.target.closest(".shot-marker")) return;
+    const p = state.players.find(x => x.id === state.selectedPlayerId);
+    if (!p) { alert("Seleziona prima un giocatore dal quintetto!"); return; }
+    const rect = courtSvg.getBoundingClientRect();
+    const cx = e.touches ? e.touches[0].clientX : e.clientX;
+    const cy = e.touches ? e.touches[0].clientY : e.clientY;
+    const x = Math.round(((cx - rect.left) / rect.width) * 500);
+    const y = Math.round(((cy - rect.top) / rect.height) * 470);
+    state.pendingShot = { x, y, is3: isThreePointer(x, y) };
+    state.selectedShotId = null;
+    render();
+  });
+
+  function registerShotOutcome(made) {
+    const p = state.players.find(x => x.id === state.selectedPlayerId);
+    if (!p) { alert("Seleziona prima un giocatore!"); return; }
+    const shotData = state.pendingShot || { x: 250, y: 110, is3: false };
+    const pts = shotData.is3 ? 3 : 2;
+    if (shotData.is3) { p.stats.a3++; if (made) { p.stats.m3++; p.stats.pts += 3; state.homeScore += 3; } }
+    else { p.stats.a2++; if (made) { p.stats.m2++; p.stats.pts += 2; state.homeScore += 2; } }
+    state.shots.push({ id: Date.now(), playerId: p.id, playerNum: p.num, playerName: p.name, quarter: state.quarter, x: shotData.x, y: shotData.y, is3: shotData.is3, made });
+    addLog("#" + p.num + " " + p.name + " - Tiro da " + pts + "PT " + (made ? "SEGNATO ✓" : "SBAGLIATO ✕"));
+    state.pendingShot = null;
+    saveState();
+    render();
+  }
+
+  function deleteSelectedShot() {
+    if (!state.selectedShotId) return;
+    state.shots = state.shots.filter(s => s.id !== state.selectedShotId);
+    state.selectedShotId = null;
+    saveState();
+    render();
+  }
+
+  function registerStat(type) {
+    const p = state.players.find(x => x.id === state.selectedPlayerId);
+    if (!p) { alert("Seleziona prima un giocatore!"); return; }
+    const s = p.stats;
+    let label = "";
+    switch (type) {
+      case "FT_MADE": s.a1++; s.m1++; s.pts++; state.homeScore++; label = "Tiro Libero SEGNATO ✓"; break;
+      case "FT_MISS": s.a1++; label = "Tiro Libero SBAGLIATO ✕"; break;
+      case "OREB": s.oreb++; label = "Rimbalzo Offensivo"; break;
+      case "DREB": s.dreb++; label = "Rimbalzo Difensivo"; break;
+      case "STL": s.stl++; label = "Palla Recuperata"; break;
+      case "TOV": s.tov++; label = "Palla Persa"; break;
+      case "BLK_MADE": s.blk++; label = "Stoppata Fatta"; break;
+      case "BLK_REC": s.blkr++; label = "Stoppata Subita"; break;
+      case "PF": s.pf++; label = "Fallo Commesso"; break;
+      case "FD": s.fd++; label = "Fallo Subito"; break;
+      case "AST": s.ast++; label = "Assist"; break;
+    }
+    addLog("#" + p.num + " " + p.name + " - " + label);
+    saveState();
+    render();
+  }
+
+  function addLog(text) {
+    state.logs.unshift({ quarter: state.quarter, time: formatTime(state.seconds), text });
+    if (state.logs.length > 100) state.logs.pop();
+  }
+  function selectLog(idx) { state.selectedLogIndex = (state.selectedLogIndex === idx) ? null : idx; render(); }
+  function deleteSelectedLog() {
+    if (state.selectedLogIndex === null) return;
+    state.logs.splice(state.selectedLogIndex, 1);
+    state.selectedLogIndex = null;
+    saveState();
+    render();
+  }
+
+  function calcVAL(st) {
+    const missedFG = ((st.a2 || 0) - (st.m2 || 0)) + ((st.a3 || 0) - (st.m3 || 0));
+    const missedFT = ((st.a1 || 0) - (st.m1 || 0));
+    return (st.pts || 0) + (st.oreb || 0) + (st.dreb || 0) + (st.ast || 0) + (st.stl || 0) + (st.blk || 0) + (st.fd || 0)
+           - missedFG - missedFT - (st.tov || 0) - (st.blkr || 0) - (st.pf || 0);
+  }
+
+  function render() {
+    document.getElementById("home-score").textContent = state.homeScore || 0;
+    document.getElementById("away-score").textContent = state.awayScore || 0;
+    document.getElementById("home-to").textContent = state.homeTO || 0;
+    document.getElementById("away-to").textContent = state.awayTO || 0;
+    document.getElementById("clock-display").textContent = formatTime(state.seconds);
+    if (!isTypingAwayName) document.getElementById("away-name-input").value = state.awayName || "AVVERSARI";
+
+    document.querySelectorAll(".q-btn").forEach(b => b.classList.toggle("active", b.textContent === state.quarter));
+    document.querySelectorAll(".cf-btn").forEach(b => {
+      const m = b.getAttribute("onclick").match(/'([^']+)'/);
+      b.classList.toggle("active", m && m[1] === state.courtFilter);
+    });
+
+    const courtList = document.getElementById("court-players");
+    const benchList = document.getElementById("bench-players");
+    courtList.innerHTML = "";
+    benchList.innerHTML = "";
+    document.getElementById("on-court-count").textContent = state.players.filter(p => p.onCourt).length + "/5";
+
+    state.players.forEach(p => {
+      const card = document.createElement("div");
+      card.className = "player-card" + (p.id === state.selectedPlayerId ? " selected" : "");
+      card.onclick = () => selectPlayer(p.id);
+      const reb = (p.stats.oreb || 0) + (p.stats.dreb || 0);
+
+      const info = document.createElement("div");
+      info.className = "p-info";
+      const numEl = document.createElement("div");
+      numEl.className = "p-num";
+      numEl.textContent = "#" + p.num;
+
+      const textWrap = document.createElement("div");
+      const nameEl = document.createElement("div");
+      nameEl.className = "p-name";
+      nameEl.textContent = p.name;
+      const metaEl = document.createElement("div");
+      metaEl.className = "p-meta";
+      metaEl.textContent = p.stats.pts + " PTS · " + reb + " RIM · " + p.stats.pf + " FF";
+
+      textWrap.append(nameEl, metaEl);
+      info.append(numEl, textWrap);
+
+      const btn = document.createElement("button");
+      btn.textContent = p.onCourt ? "Panchina" : "In Campo";
+      btn.onclick = (e) => toggleCourtStatus(p.id, e);
+
+      card.append(info, btn);
+      if (p.onCourt) courtList.appendChild(card);
+      else benchList.appendChild(card);
+    });
+
+    const selP = state.players.find(p => p.id === state.selectedPlayerId);
+    document.getElementById("selected-player-label").textContent = selP ? ("#" + selP.num + " " + selP.name) : "—";
+
+    const summary = document.getElementById("court-summary");
+    summary.innerHTML = "";
+    const banner = document.createElement("span");
+    const sub = document.createElement("span");
+    if (state.pendingShot) {
+      banner.className = "court-player-banner";
+      banner.textContent = "Tiro da " + (state.pendingShot.is3 ? "3PT" : "2PT") + " pronto";
+      sub.textContent = "Premi CANESTRO o ERRORE";
+    } else if (selP) {
+      banner.className = "court-player-banner";
+      banner.textContent = "#" + selP.num + " " + selP.name;
+      sub.textContent = "Tocca sul campo per posizione tiro";
     } else {
-      logDiv.innerHTML = state.logs.map((l, idx) =>
-        '<div class="log-item ' + (state.selectedLogIndex === idx ? "selected" : "") + '" onclick="selectLogRow(' + idx + ')">' +
-        "<div>" +
-        '<span class="log-badge">' + escapeHTML(l.quarter) + "</span>" +
-        '<span class="log-time">' + escapeHTML(l.time || "10:00") + "</span>" +
-        "<span>" + escapeHTML(l.text) + "</span>" +
-        "</div>" +
-        '<button class="log-del-btn" onclick="deleteLogAtIndex(' + idx + ',event)">✕</button>' +
-        "</div>"
-      ).join("");
+      banner.className = "court-player-banner empty";
+      banner.textContent = "Nessun giocatore selezionato";
+    }
+    summary.append(banner, sub);
+
+    const selBar = document.getElementById("shot-selection-bar");
+    selBar.innerHTML = "";
+    if (state.selectedShotId) {
+      selBar.style.display = "flex";
+      const msg = document.createElement("span");
+      msg.textContent = "Tiro selezionato sul campo";
+      const delBtn = document.createElement("button");
+      delBtn.className = "danger";
+      delBtn.textContent = "✕ Elimina tiro";
+      delBtn.onclick = deleteSelectedShot;
+      selBar.append(msg, delBtn);
+    } else {
+      selBar.style.display = "none";
+    }
+
+    const layer = document.getElementById("shots-layer");
+    layer.innerHTML = "";
+    const svgNS = courtSvg.namespaceURI;
+    state.shots.filter(s => (state.courtFilter === "ALL" || s.quarter === state.courtFilter) && (!state.selectedPlayerId || s.playerId === state.selectedPlayerId)).forEach(s => {
+      const c = document.createElementNS(svgNS, "circle");
+      c.setAttribute("class", "shot-marker");
+      c.setAttribute("cx", s.x);
+      c.setAttribute("cy", s.y);
+      c.setAttribute("r", s.id === state.selectedShotId ? "9" : "6.5");
+      c.setAttribute("fill", s.made ? "#22c55e" : "#ef4444");
+      c.setAttribute("stroke", s.id === state.selectedShotId ? "#fff" : "#000");
+      c.setAttribute("stroke-width", "2");
+      c.onclick = (e) => { e.stopPropagation(); state.selectedShotId = (state.selectedShotId === s.id) ? null : s.id; render(); };
+      layer.appendChild(c);
+    });
+
+    if (state.pendingShot) {
+      const pc = document.createElementNS(svgNS, "circle");
+      pc.setAttribute("cx", state.pendingShot.x);
+      pc.setAttribute("cy", state.pendingShot.y);
+      pc.setAttribute("r", "8");
+      pc.setAttribute("fill", "#ec4899");
+      pc.setAttribute("stroke", "#fff");
+      pc.setAttribute("stroke-width", "2");
+      layer.appendChild(pc);
+    }
+
+    const logBox = document.getElementById("live-log");
+    logBox.innerHTML = "";
+    document.getElementById("delete-selected-log-btn").style.display = state.selectedLogIndex !== null ? "inline-block" : "none";
+    if (state.logs.length === 0) {
+      const empty = document.createElement("div");
+      empty.style.cssText = "color:var(--text-muted);font-size:12px";
+      empty.textContent = "Nessuna azione registrata.";
+      logBox.appendChild(empty);
+    } else {
+      state.logs.forEach((l, idx) => {
+        const item = document.createElement("div");
+        item.className = "log-item" + (state.selectedLogIndex === idx ? " selected" : "");
+        item.onclick = () => selectLog(idx);
+        const badge = document.createElement("span");
+        badge.className = "log-badge";
+        badge.textContent = l.quarter;
+        const time = document.createElement("span");
+        time.className = "log-time";
+        time.textContent = l.time;
+        item.append(badge, time, document.createTextNode(l.text));
+        logBox.appendChild(item);
+      });
     }
 
     const tbody = document.getElementById("box-score-body");
-    let tot = emptyStats();
-
-    tbody.innerHTML = state.players.map(p => {
+    tbody.innerHTML = "";
+    state.players.forEach(p => {
       const s = p.stats;
-
-      Object.keys(tot).forEach(k => { tot[k] += (s[k] || 0); });
-
-      return (
-        "<tr>" +
-        "<td><strong>#" + p.num + " " + escapeHTML(p.name) + "</strong>" +
-        '<button style="padding:2px 6px;font-size:10px;margin-left:6px" onclick="removePlayer(' + p.id + ')">✕</button></td>' +
-        '<td class="min-col">' + formatTime(s.sec) + "</td>" +
-        "<td><strong>" + s.pts + "</strong></td>" +
-        "<td>" + s.m2 + "/" + s.a2 + "</td>" +
-        "<td>" + s.m3 + "/" + s.a3 + "</td>" +
-        "<td>" + s.m1 + "/" + s.a1 + "</td>" +
-        "<td>" + (s.oreb + s.dreb) + " (" + s.oreb + "/" + s.dreb + ")</td>" +
-        "<td>" + s.stl + "</td>" +
-        "<td>" + s.tov + "</td>" +
-        "<td>" + s.blk + "/" + s.blkr + "</td>" +
-        "<td>" + s.pf + "/" + s.fd + "</td>" +
-        "<td>" + s.ast + "</td>" +
-        "<td>" + calcOER(s) + "</td>" +
-        '<td class="val-col">' + calcVAL(s) + "</td>" +
-        "</tr>"
-      );
-    }).join("");
-
-    tbody.innerHTML +=
-      '<tr style="background:var(--bg);font-weight:800">' +
-      "<td>TOTALE GATTAMELATA PADOVA</td>" +
-      '<td class="min-col">' + formatTime(tot.sec) + "</td>" +
-      "<td>" + tot.pts + "</td>" +
-      "<td>" + tot.m2 + "/" + tot.a2 + "</td>" +
-      "<td>" + tot.m3 + "/" + tot.a3 + "</td>" +
-      "<td>" + tot.m1 + "/" + tot.a1 + "</td>" +
-      "<td>" + (tot.oreb + tot.dreb) + " (" + tot.oreb + "/" + tot.dreb + ")</td>" +
-      "<td>" + tot.stl + "</td>" +
-      "<td>" + tot.tov + "</td>" +
-      "<td>" + tot.blk + "/" + tot.blkr + "</td>" +
-      "<td>" + tot.pf + "/" + tot.fd + "</td>" +
-      "<td>" + tot.ast + "</td>" +
-      "<td>" + calcOER(tot) + "</td>" +
-      '<td class="val-col">' + calcVAL(tot) + "</td>" +
-      "</tr>";
-
-    renderShots();
-  }
-
-  function escapeHTML(value) {
-    return String(value || "").replace(/[&<>"']/g, function(char) {
-      return {
-        "&": "&amp;",
-        "<": "&lt;",
-        ">": "&gt;",
-        '"': "&quot;",
-        "'": "&#39;"
-      }[char];
-    });
-  }
-
-  /* EXPORTS */
-  function exportCSV() {
-    const headers = [
-      "Numero", "Giocatore", "MIN", "PTS", "2P_M", "2P_A",
-      "3P_M", "3P_A", "TL_M", "TL_A", "RIM_O", "RIM_D",
-      "P_REC", "PER", "STP_FATTA", "STP_RIC", "FC", "FS",
-      "AST", "OER%", "VAL"
-    ];
-
-    const rows = state.players.map(p => {
-      const s = p.stats;
-      return [
-        p.num,
-        '"' + p.name.replace(/"/g, '""') + '"',
+      const reb = (s.oreb || 0) + (s.dreb || 0);
+      const poss = (s.a2 || 0) + (s.a3 || 0) + 0.44 * (s.a1 || 0) + (s.tov || 0);
+      const oer = poss > 0 ? Math.round(((s.pts || 0) / poss) * 100) + "%" : "0%";
+      const tr = document.createElement("tr");
+      const cells = [
+        "#" + p.num + " " + p.name,
         formatTime(s.sec),
-        s.pts, s.m2, s.a2, s.m3, s.a3, s.m1, s.a1,
-        s.oreb, s.dreb, s.stl, s.tov, s.blk, s.blkr,
-        s.pf, s.fd, s.ast, calcOER(s), calcVAL(s)
-      ].join(",");
+        String(s.pts || 0),
+        (s.m2 || 0) + "/" + (s.a2 || 0),
+        (s.m3 || 0) + "/" + (s.a3 || 0),
+        (s.m1 || 0) + "/" + (s.a1 || 0),
+        reb + " (" + (s.oreb || 0) + "/" + (s.dreb || 0) + ")",
+        String(s.stl || 0),
+        String(s.tov || 0),
+        (s.blk || 0) + "/" + (s.blkr || 0),
+        (s.pf || 0) + " / " + (s.fd || 0),
+        String(s.ast || 0),
+        oer,
+        String(calcVAL(s))
+      ];
+      cells.forEach((val, i) => {
+        const td = document.createElement("td");
+        td.textContent = val;
+        if (i === 0 || i === 2) td.style.fontWeight = "700";
+        if (i === 1) td.className = "min-col";
+        if (i === 13) td.className = "val-col";
+        tr.appendChild(td);
+      });
+      tbody.appendChild(tr);
     });
+  }
 
-    downloadFile(
-      "\uFEFF" + [headers.join(","), ...rows].join("\n"),
-      "francostats_gattamelata_padova.csv",
-      "text/csv;charset=utf-8"
-    );
+  function exportCSV() {
+    const headers = ["Num", "Giocatore", "MIN", "PTS", "2PM", "2PA", "3PM", "3PA", "FTM", "FTA", "OREB", "DREB", "STL", "TOV", "BLK", "BLKR", "PF", "FD", "AST", "VAL"];
+    const rows = [headers.join(";")];
+    state.players.forEach(p => {
+      const s = p.stats;
+      rows.push([p.num, p.name, formatTime(s.sec), s.pts, s.m2, s.a2, s.m3, s.a3, s.m1, s.a1, s.oreb, s.dreb, s.stl, s.tov, s.blk, s.blkr, s.pf, s.fd, s.ast, calcVAL(s)].join(";"));
+    });
+    const blob = new Blob([rows.join("\n")], { type: "text/csv;charset=utf-8;" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "BoxScore_Gattamelata.csv";
+    a.click();
   }
 
   function exportJSON() {
-    downloadFile(
-      JSON.stringify(state, null, 2),
-      "francostats_gattamelata_backup.json",
-      "application/json"
-    );
-  }
-
-  function downloadFile(content, filename, type) {
-    const blob = new Blob([content], { type: type });
-    const url = URL.createObjectURL(blob);
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
     const a = document.createElement("a");
-
-    a.href = url;
-    a.download = filename;
+    a.href = URL.createObjectURL(blob);
+    a.download = "Backup_Partita_Live.json";
     a.click();
-
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
-  /* START */
-  render(true);
-  pullFullStateFromCloud();
-  setInterval(pullFullStateFromCloud, 2000);
+  render();
+  setInterval(pullFullStateFromCloud, 4000);
 </script>
-
 </body>
 </html>
-
