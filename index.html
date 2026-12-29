@@ -769,68 +769,109 @@ white-space: nowrap;
 
 
 <script>
-
   if (localStorage.getItem("francostats_auth_ok") !== "true") {
-  window.location.href = "login.html";
-}
-  
-  const STORAGE_KEY = 'francostats_v15';
-  const ARCHIVE_KEY = 'francostats_archive_v1';
+    window.location.href = "login.html";
+  }
+
+  const STORAGE_KEY = "francostats_v15";
+  const ARCHIVE_KEY = "francostats_archive_v1";
+  const DB_HOST = "francostats-default-rtdb.europe-west1.firebasedatabase.app";
+  const ROSTER_URL = "https://" + DB_HOST + "/roster.json";
+  const MATCHES_URL = "https://" + DB_HOST + "/partite.json";
+
+  let cachedCloudRoster = null;
 
   // Gestione schermata Welcome / Loading iniziale
-  window.addEventListener('DOMContentLoaded', () => {
-    const loader = document.getElementById('welcome-loader');
+  window.addEventListener("DOMContentLoaded", () => {
+    const loader = document.getElementById("welcome-loader");
     if (loader) {
-      if (sessionStorage.getItem('francostats_welcomed')) {
-        loader.style.display = 'none';
+      if (sessionStorage.getItem("francostats_welcomed")) {
+        loader.style.display = "none";
       } else {
         setTimeout(() => {
-          loader.classList.add('hidden');
-          sessionStorage.setItem('francostats_welcomed', 'true');
+          loader.classList.add("hidden");
+          sessionStorage.setItem("francostats_welcomed", "true");
         }, 2200);
       }
     }
   });
 
   function emptyStats() {
-    return { sec: 0, pts: 0, m2: 0, a2: 0, m3: 0, a3: 0, m1: 0, a1: 0, oreb: 0, dreb: 0, ast: 0, stl: 0, tov: 0, blk: 0, blkr: 0, pf: 0, fd: 0 };
+    return {
+      sec: 0, pts: 0, m2: 0, a2: 0, m3: 0, a3: 0, m1: 0, a1: 0,
+      oreb: 0, dreb: 0, ast: 0, stl: 0, tov: 0, blk: 0,
+      blkr: 0, pf: 0, fd: 0
+    };
   }
 
   function formatTime(totalSec) {
     const s = Math.max(0, Math.floor(totalSec || 0));
-    const m = String(Math.floor(s / 60)).padStart(2, '0');
-    const rem = String(s % 60).padStart(2, '0');
-    return `${m}:${rem}`;
+    const m = String(Math.floor(s / 60)).padStart(2, "0");
+    const rem = String(s % 60).padStart(2, "0");
+    return m + ":" + rem;
+  }
+
+  async function syncHomeCountsFromCloud() {
+    try {
+      const [matchesRes, rosterRes] = await Promise.all([
+        fetch(MATCHES_URL),
+        fetch(ROSTER_URL)
+      ]);
+
+      if (matchesRes.ok) {
+        const matchesData = await matchesRes.json();
+        const count = (matchesData && typeof matchesData === "object")
+          ? Object.keys(matchesData).length
+          : 0;
+        const elMatches = document.getElementById("saved-matches-count");
+        if (elMatches) elMatches.textContent = count;
+      }
+
+      if (rosterRes.ok) {
+        const rosterData = await rosterRes.json();
+        if (Array.isArray(rosterData) && rosterData.length > 0) {
+          cachedCloudRoster = rosterData;
+          const elRoster = document.getElementById("roster-count");
+          if (elRoster) elRoster.textContent = rosterData.length;
+        }
+      }
+    } catch (e) {
+      console.warn("Errore sincronizzazione contatori Home:", e);
+    }
   }
 
   function initWelcome() {
-    document.getElementById('setup-date').valueAsDate = new Date();
+    document.getElementById("setup-date").valueAsDate = new Date();
 
     const archive = JSON.parse(localStorage.getItem(ARCHIVE_KEY)) || [];
-    document.getElementById('saved-matches-count').textContent = archive.length;
+    document.getElementById("saved-matches-count").textContent = archive.length;
 
     const current = JSON.parse(localStorage.getItem(STORAGE_KEY));
     if (current) {
       if (Array.isArray(current.players)) {
-        document.getElementById('roster-count').textContent = current.players.length;
+        document.getElementById("roster-count").textContent = current.players.length;
       }
       const hasActivity = (current.homeScore > 0 || current.awayScore > 0 || (current.logs && current.logs.length > 0));
       if (hasActivity) {
-        const card = document.getElementById('active-match-card');
-        card.style.display = 'flex';
-        const away = (current.awayName || 'AVVERSARI').trim();
-        document.getElementById('active-match-summary').textContent = `Gattamelata Padova ${current.homeScore} - ${current.awayScore} ${away}`;
-        document.getElementById('active-match-meta').textContent = `${current.quarter || '1° Quarto'} · Tempo rimasto ${formatTime(current.seconds ?? 600)}`;
+        const card = document.getElementById("active-match-card");
+        card.style.display = "flex";
+        const away = (current.awayName || "AVVERSARI").trim();
+        document.getElementById("active-match-summary").textContent =
+          "Gattamelata Padova " + current.homeScore + " - " + current.awayScore + " " + away;
+        document.getElementById("active-match-meta").textContent =
+          (current.quarter || "1° Quarto") + " · Tempo rimasto " + formatTime(current.seconds ?? 600);
       }
     }
+
+    syncHomeCountsFromCloud();
   }
 
-  function startNewMatch() {
-    const awayInput = document.getElementById('setup-away').value.trim();
-    const awayName = awayInput ? awayInput.toUpperCase() : 'AVVERSARI';
-    const matchDate = document.getElementById('setup-date').value || new Date().toISOString().split('T')[0];
-    const venue = document.getElementById('setup-venue').value;
-    const competition = document.getElementById('setup-comp').value.trim();
+  async function startNewMatch() {
+    const awayInput = document.getElementById("setup-away").value.trim();
+    const awayName = awayInput ? awayInput.toUpperCase() : "AVVERSARI";
+    const matchDate = document.getElementById("setup-date").value || new Date().toISOString().split("T")[0];
+    const venue = document.getElementById("setup-venue").value;
+    const competition = document.getElementById("setup-comp").value.trim();
 
     const existing = JSON.parse(localStorage.getItem(STORAGE_KEY));
     const hasActivity = existing && (existing.homeScore > 0 || existing.awayScore > 0 || (existing.logs && existing.logs.length > 0));
@@ -840,28 +881,48 @@ white-space: nowrap;
       if (!ok) return;
     }
 
+    // Prova a scaricare l'ultimissimo roster da Firebase prima di avviare la gara
+    let cloudPlayers = cachedCloudRoster;
+    try {
+      const res = await fetch(ROSTER_URL);
+      if (res.ok) {
+        const fresh = await res.json();
+        if (Array.isArray(fresh) && fresh.length > 0) cloudPlayers = fresh;
+      }
+    } catch (e) {}
+
     const defaultPlayers = [
-      { id: 1, num: 4, name: 'Rossi M.', role: 'PM', onCourt: true, stats: emptyStats() },
-      { id: 2, num: 7, name: 'Bianchi L.', role: 'G', onCourt: true, stats: emptyStats() },
-      { id: 3, num: 11, name: 'Verdi A.', role: 'F', onCourt: true, stats: emptyStats() },
-      { id: 4, num: 15, name: 'Neri G.', role: 'F', onCourt: true, stats: emptyStats() },
-      { id: 5, num: 23, name: 'Gialli F.', role: 'C', onCourt: true, stats: emptyStats() },
-      { id: 6, num: 9, name: 'Blu S.', role: 'G', onCourt: false, stats: emptyStats() },
-      { id: 7, num: 14, name: 'Viola D.', role: 'C', onCourt: false, stats: emptyStats() }
+      { id: 1, num: 4, name: "Rossi M.", role: "PM", onCourt: true, stats: emptyStats() },
+      { id: 2, num: 7, name: "Bianchi L.", role: "G", onCourt: true, stats: emptyStats() },
+      { id: 3, num: 11, name: "Verdi A.", role: "F", onCourt: true, stats: emptyStats() },
+      { id: 4, num: 15, name: "Neri G.", role: "F", onCourt: true, stats: emptyStats() },
+      { id: 5, num: 23, name: "Gialli F.", role: "C", onCourt: true, stats: emptyStats() },
+      { id: 6, num: 9, name: "Blu S.", role: "G", onCourt: false, stats: emptyStats() },
+      { id: 7, num: 14, name: "Viola D.", role: "C", onCourt: false, stats: emptyStats() }
     ];
 
-    const keptPlayers = (existing && Array.isArray(existing.players) && existing.players.length > 0)
-      ? existing.players.map(p => ({ ...p, stats: emptyStats() }))
-      : defaultPlayers;
+    let keptPlayers = defaultPlayers;
+    if (Array.isArray(cloudPlayers) && cloudPlayers.length > 0) {
+      keptPlayers = cloudPlayers.map((p, i) => ({
+        id: p.id,
+        num: p.num,
+        name: p.name,
+        role: p.role || "G",
+        onCourt: i < 5,
+        stats: emptyStats()
+      }));
+    } else if (existing && Array.isArray(existing.players) && existing.players.length > 0) {
+      keptPlayers = existing.players.map(p => Object.assign({}, p, { stats: emptyStats() }));
+    }
 
     const newState = {
-      matchDate,
-      venue,
-      competition,
-      quarter: '1° Quarto',
-      courtFilter: 'ALL',
+      matchDate: matchDate,
+      venue: venue,
+      competition: competition,
+      quarter: "1° Quarto",
+      courtFilter: "ALL",
       seconds: 600,
-      awayName,
+      awayName: awayName,
       homeScore: 0,
       awayScore: 0,
       homeTO: 0,
@@ -876,11 +937,12 @@ white-space: nowrap;
     };
 
     localStorage.setItem(STORAGE_KEY, JSON.stringify(newState));
-    window.location.href = 'dashboard.html';
+    window.location.href = "dashboard.html";
   }
 
   initWelcome();
 </script>
+
 </body>
 </html>
 
