@@ -544,10 +544,32 @@
   async function endMatch() {
     stopClock();
     const saved = await saveMatchToArchiveCloud();
-    if (saved && confirm("Partita terminata e salvata! Vuoi aprire ora l'Archivio Partite?")) {
+    if (!saved) return;
+
+    state.quarter = "1° Quarto";
+    state.seconds = 600;
+    state.homeScore = 0;
+    state.awayScore = 0;
+    state.homeTO = 0;
+    state.awayTO = 0;
+    state.selectedPlayerId = null;
+    state.selectedShotId = null;
+    state.selectedLogIndex = null;
+    state.pendingShot = null;
+    state.shots = [];
+    state.logs = [];
+    state.players.forEach(p => {
+      p.stats = emptyStats();
+    });
+
+    saveState();
+    render();
+
+    if (confirm("Partita salvata e dashboard azzerata! Vuoi aprire ora l'Archivio Partite?")) {
       window.location.href = "archivio.html";
     }
   }
+
   function selectPlayer(id) { state.selectedPlayerId = (state.selectedPlayerId === id) ? null : id; render(); }
 
   function toggleCourtStatus(id, e) {
@@ -667,6 +689,7 @@
     return (st.pts || 0) + (st.oreb || 0) + (st.dreb || 0) + (st.ast || 0) + (st.stl || 0) + (st.blk || 0) + (st.fd || 0)
            - missedFG - missedFT - (st.tov || 0) - (st.blkr || 0) - (st.pf || 0);
   }
+
   function render() {
     document.getElementById("home-score").textContent = state.homeScore || 0;
     document.getElementById("away-score").textContent = state.awayScore || 0;
@@ -867,5 +890,7 @@
   render();
   setInterval(pullFullStateFromCloud, 4000);
 </script>
+
+
 </body>
 </html>
