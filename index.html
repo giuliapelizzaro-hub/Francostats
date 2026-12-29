@@ -758,6 +758,11 @@ white-space: nowrap;
 
 
 <script>
+
+  if (localStorage.getItem("francostats_auth_ok") !== "true") {
+  window.location.href = "login.html";
+}
+  
   const STORAGE_KEY = 'francostats_v15';
   const ARCHIVE_KEY = 'francostats_archive_v1';
 
