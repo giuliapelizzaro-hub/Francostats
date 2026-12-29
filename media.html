@@ -1,8 +1,10 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
-<meta charset="UTF-8">
+  
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta charset="UTF-8">
+  
 <title>Media &amp; Gallery — FRANCOSTATS</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#ec4899">
@@ -78,18 +80,16 @@
   }
 
   .brand-logo-img {
-    height: 65px;
-    width: 65px;
+    height: 65px !important;
+    width: 65px !important;
+    min-width: 65px !important;
+    min-height: 65px !important;
+    flex-shrink: 0;
     object-fit: contain;
     background-color: #ffffff;
     border-radius: 10px;
     padding: 3px;
     box-shadow: 0 2px 10px rgba(236, 72, 153, 0.3);
-  }
-
-  .brand-logo-img {
-    height: 65px !important;
-    width: 65px !important;
   }
 
   .brand-name {
@@ -339,6 +339,12 @@
       padding: 12px;
       gap: 12px;
     }
+    .brand-logo-img {
+      height: 65px !important;
+      width: 65px !important;
+      min-width: 65px !important;
+      min-height: 65px !important;
+    }
     .nav-links { width: 100%; gap: 8px; }
     .nav-links a, .nav-links button {
       flex: 1 1 0;
@@ -348,6 +354,7 @@
     }
   }
 </style>
+
 </head>
 <body>
 <header>
