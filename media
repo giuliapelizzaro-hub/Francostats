@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Media &amp; Gallery — FRANCOSTATS</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#ec4899">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="logo-francostats.png">
+<style>
+  :root {
+    --bg: #08080b;
+    --surface: #121217;
+    --surface-elevated: #191920;
+    --surface-hover: #24242e;
+    --border: rgba(255, 255, 255, 0.08);
+    --border-pink: rgba(236, 72, 153, 0.35);
+    --text: #fafafa;
+    --text-muted: #a1a1aa;
+    --primary: #ec4899;
+    --primary-bright: #f472b6;
+    --primary-hover: #db2777;
+    --danger: #ef4444;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+
+  html, body {
+    max-width: 100vw;
+    overflow-x: hidden;
+  }
+
+  body {
+    background-color: var(--bg);
+    background-image:
+      radial-gradient(circle at 15% 10%, rgba(236, 72, 153, 0.14) 0%, transparent 42%),
+      radial-gradient(circle at 85% 85%, rgba(236, 72, 153, 0.09) 0%, transparent 45%),
+      linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+    color: var(--text);
+    min-height: 100vh;
+    padding: 20px;
+    font-size: 14px;
+  }
+
+  /* NAVBAR */
+  header {
+    max-width: 1180px;
+    width: 100%;
+    margin: 0 auto 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 20px;
+    background: rgba(18, 18, 23, 0.88);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    text-decoration: none;
+    color: var(--text);
+  }
+
+  .brand-logo-img {
+    height: 52px;
+    width: 52px;
+    object-fit: contain;
+    background-color: #ffffff;
+    border-radius: 10px;
+    padding: 3px;
+    box-shadow: 0 2px 10px rgba(236, 72, 153, 0.3);
+  }
+
+  .brand-name {
+    font-size: 18px;
+    font-weight: 900;
+    letter-spacing: 0.8px;
+  }
+
+  .brand-name span { color: var(--primary); }
+
+  .nav-links {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  button, .btn {
+    background: var(--surface-elevated);
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 9px 15px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 13px;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    transition: all 0.18s ease;
+  }
+
+  button:hover, .btn:hover {
+    background: var(--surface-hover);
+    border-color: rgba(255, 255, 255, 0.22);
+  }
+
+  button.primary, .btn.primary {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-hover) 100%);
+    border-color: var(--primary);
+    color: #fff;
+    font-weight: 800;
+  }
+
+  button.danger {
+    background: rgba(239, 68, 68, 0.14);
+    border-color: rgba(239, 68, 68, 0.35);
+    color: #fca5a5;
+    padding: 6px 10px;
+    font-size: 12px;
+  }
+
+  main {
+    max-width: 1180px;
+    width: 100%;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+  }
+
+  /* HERO BANNER STILE ARCHIVIO */
+  .page-top {
+    background: linear-gradient(135deg, rgba(236, 72, 153, 0.16) 0%, rgba(18, 18, 23, 0.96) 65%);
+    border: 1px solid var(--border-pink);
+    border-radius: 18px;
+    padding: 24px 28px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 18px;
+    flex-wrap: wrap;
+  }
+
+  .page-title {
+    font-size: 26px;
+    font-weight: 900;
+  }
+
+  .page-title span { color: var(--primary); }
+  .page-sub { font-size: 13px; color: var(--text-muted); margin-top: 4px; }
+
+  /* FORM AGGIUNTA MEDIA */
+  .add-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .add-card-title {
+    font-size: 14px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--primary-bright);
+  }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: 0.85fr 1.2fr 1.4fr 0.8fr auto;
+    gap: 10px;
+    align-items: center;
+  }
+
+  @media (max-width: 960px) {
+    .form-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  input, select {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 11px 13px;
+    border-radius: 10px;
+    font-size: 13px;
+    width: 100%;
+  }
+
+  input:focus, select:focus {
+    outline: none;
+    border-color: var(--primary);
+  }
+
+  /* FILTRI RAPIDI */
+  .filter-tabs {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .tab-btn {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    padding: 8px 14px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 800;
+  }
+
+  .tab-btn.active {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #fff;
+  }
+
+  /* GRIGLIA MEDIA */
+  .video-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
+  }
+
+  @media (max-width: 800px) {
+    .video-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .video-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transition: border-color 0.2s;
+  }
+
+  .video-card:hover {
+    border-color: var(--border-pink);
+  }
+
+  .video-frame-wrap {
+    position: relative;
+    width: 100%;
+    padding-top: 56.25%; /* Formato 16:9 */
+    background: #000;
+  }
+
+  .video-frame-wrap iframe,
+  .video-frame-wrap img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    object-fit: cover;
+  }
+
+  .album-box {
+    padding: 36px 20px;
+    text-align: center;
+    background: linear-gradient(135deg, rgba(236, 72, 153, 0.16), #08080b);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 190px;
+  }
+
+  .video-info {
+    padding: 16px 18px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .video-date {
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--primary-bright);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 4px;
+  }
+
+  .video-title {
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--text);
+    line-height: 1.3;
+  }
+
+  .video-actions {
+    display: flex;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  /* NAVBAR MOBILE */
+  @media (max-width: 768px) {
+    body { padding: 12px; }
+    header {
+      flex-direction: column;
+      align-items: stretch;
+      padding: 12px;
+      gap: 12px;
+    }
+    .nav-links { width: 100%; gap: 8px; }
+    .nav-links a, .nav-links button {
+      flex: 1 1 0;
+      padding: 9px 6px;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <a href="index.html" class="brand">
+    <img src="logo-francostats.png" alt="FRANCOSTATS" class="brand-logo-img" onerror="this.style.display='none'">
+    <div class="brand-name">FRANCO<span>STATS</span></div>
+  </a>
+
+  <div class="nav-links">
+    <a href="index.html" class="btn">🏠 Home</a>
+    <a href="dashboard.html" class="btn">📊 Live</a>
+    <a href="archivio.html" class="btn">🗂️ Archivio</a>
+  </div>
+</header>
+
+<main>
+  <section class="page-top">
+    <div>
+      <h1 class="page-title">🎥 Media &amp; <span>Gallery</span></h1>
+      <p class="page-sub">Riprese YouTube delle partite e album fotografici condivisi (Google Foto / iCloud).</p>
+    </div>
+  </section>
+
+  <!-- AGGIUNGI NUOVO VIDEO O FOTO -->
+  <section class="add-card">
+    <div class="add-card-title">+ Aggiungi Video o Album Foto</div>
+    <div class="form-grid">
+      <select id="media-type">
+        <option value="video">🎥 Video YouTube</option>
+        <option value="album">📸 Album Foto (Google/iCloud)</option>
+        <option value="photo">🖼️ Foto Singola (Link)</option>
+      </select>
+      <input type="text" id="vid-title" placeholder="Titolo (es. Gattamelata vs Virtus Padova)">
+      <input type="url" id="vid-url" placeholder="Incolla link YouTube, Google Foto o immagine...">
+      <input type="date" id="vid-date">
+      <button class="primary" onclick="addMedia()">➕ Aggiungi</button>
+    </div>
+  </section>
+
+  <!-- FILTRI -->
+  <div class="filter-tabs" id="filter-tabs">
+    <button class="tab-btn active" onclick="setMediaFilter('ALL', this)">Tutti</button>
+    <button class="tab-btn" onclick="setMediaFilter('video', this)">🎥 Solo Video</button>
+    <button class="tab-btn" onclick="setMediaFilter('photo_all', this)">📸 Solo Foto &amp; Album</button>
+  </div>
+
+  <!-- GRIGLIA CONTENUTI -->
+  <section class="video-grid" id="video-grid"></section>
+</main>
+
+<script>
+  if (localStorage.getItem("francostats_auth_ok") !== "true") {
+    window.location.replace("login.html");
+  }
+
+  const MEDIA_KEY = 'francostats_videos_v1';
+  let currentFilter = 'ALL';
+
+  // QUI PUOI INSERIRE VIDEO O ALBUM FISSI VISIBILI A TUTTA LA SQUADRA SU GITHUB:
+  const DEFAULT_MEDIA = [
+    // Esempi (togli // per attivarli):
+    // { id: 1, type: "video", title: "Gattamelata Padova vs Avversari - Partita Completa", url: "https://youtu.be", date: "2026-03-15", fixed: true },
+// { id: 2, type: "album", title: "Album Foto Torneo", url: "goo.gl", date: "2026-03-15", fixed: true }
+];
+function extractYouTubeId(url) {
+if (!url) return null;
+const regExp = /(?:youtube.com(?:[^/]+/.+/|(?:v|e(?:mbed)?|live|shorts)/|.*[?&]v=)|youtu.be/)([^"&?/\s]{11})/;
+const match = url.match(regExp);
+return match ? match[1] : null;
+}
+function getSavedMedia() {
+try {
+return JSON.parse(localStorage.getItem(MEDIA_KEY)) || [];
+} catch (e) {
+return [];
+}
+}
+function saveMedia(list) {
+localStorage.setItem(MEDIA_KEY, JSON.stringify(list));
+}
+function setMediaFilter(filter, btnEl) {
+currentFilter = filter;
+document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+if (btnEl) btnEl.classList.add('active');
+renderMedia();
+}
+function addMedia() {
+const type = document.getElementById('media-type').value;
+const title = document.getElementById('vid-title').value.trim();
+const url = document.getElementById('vid-url').value.trim();
+const date = document.getElementById('vid-date').value || new Date().toISOString().split('T')[0];
+if (!title || !url) {
+alert('Inserisci sia il titolo che il link.');
+return;
+}
+let ytId = null;
+if (type === 'video') {
+ytId = extractYouTubeId(url);
+if (!ytId) {
+alert('Link YouTube non valido. Assicurati di copiare l'indirizzo completo del video.');
+return;
+}
+}
+const current = getSavedMedia();
+current.unshift({
+id: Date.now(),
+type,
+title,
+url,
+ytId,
+date
+});
+saveMedia(current);
+document.getElementById('vid-title').value = '';
+document.getElementById('vid-url').value = '';
+renderMedia();
+}
+function deleteMedia(id) {
+if (!confirm('Vuoi rimuovere questo elemento dalla gallery?')) return;
+const updated = getSavedMedia().filter(v => v.id !== id);
+saveMedia(updated);
+renderMedia();
+}
+function escapeHTML(str) {
+return String(str || '').replace(/[&<>"']/g, c => ({
+'&': '&', '<': '<', '>': '>', '"': '"', "'": '''
+})[c]);
+}
+function renderMedia() {
+const grid = document.getElementById('video-grid');
+let allMedia = [...getSavedMedia(), ...DEFAULT_MEDIA];
+if (currentFilter === 'video') {
+allMedia = allMedia.filter(m => (m.type || 'video') === 'video');
+} else if (currentFilter === 'photo_all') {
+allMedia = allMedia.filter(m => m.type === 'album' || m.type === 'photo');
+}
+if (allMedia.length === 0) {
+grid.innerHTML = <div style="grid-column: 1 / -1; text-align: center; padding: 44px 20px; background: var(--surface); border: 1px dashed var(--border-pink); border-radius: 16px; color: var(--text-muted);"> <div style="font-size: 32px; margin-bottom: 8px;">🎬</div> <div style="font-weight: 800; color: var(--text); margin-bottom: 4px;">Nessun contenuto trovato</div> <div style="font-size: 13px;">Incolla qui sopra un link di YouTube o di un album Google Foto / iCloud per aggiungerlo alla gallery.</div> </div>;
+return;
+}
+grid.innerHTML = allMedia.map(item => {
+const type = item.type || 'video';
+const safeTitle = escapeHTML(item.title);
+const safeDate = escapeHTML(item.date);
+let mediaPreview = '';
+let badgeLabel = '🎥 VIDEO';
+if (type === 'video') {
+const ytId = item.ytId || extractYouTubeId(item.url);
+mediaPreview =  <div class="video-frame-wrap"> <iframe src="https://youtube.com{ytId}" title="${safeTitle}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe> </div>;
+} else if (type === 'photo') {
+badgeLabel = '🖼️ FOTO';
+mediaPreview =  <div class="video-frame-wrap" style="background: #121217;"> <img src="${item.url}" alt="${safeTitle}" onerror="this.style.display='none'"> </div>;
+} else {
+badgeLabel = '📸 ALBUM FOTO';
+mediaPreview =  <div class="album-box"> <div style="font-size: 40px;">📸</div> <a href="${item.url}" target="_blank" rel="noopener" class="btn primary">Apri Galleria Foto ↗</a> </div>;
+}
+return <div class="video-card"> ${mediaPreview} <div class="video-info"> <div> <div class="video-date">📅 ${safeDate} · ${badgeLabel}</div> <div class="video-title">${safeTitle}</div> </div> <div class="video-actions"> <a href="${item.url}" target="_blank" rel="noopener" class="btn" style="padding: 6px 10px; font-size: 12px;" title="Apri link originale">↗ Apri</a> ${item.fixed ? '' :✕} </div> </div> </div> ;
+}).join('');
+}
+document.getElementById('vid-date').valueAsDate = new Date();
+renderMedia();
