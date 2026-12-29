@@ -1,0 +1,1136 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#ec4899">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="logo-francostats.png">
+
+<title>Statistiche & Profilo Giocatrice — FRANCOSTATS Gattamelata Padova</title>
+<script src="https://jsdelivr.net"></script>
+
+<style>
+  :root {
+    --bg: #08080b;
+    --surface: #121217;
+    --surface-elevated: #191920;
+    --surface-hover: #24242e;
+    --border: rgba(255, 255, 255, 0.08);
+    --border-pink: rgba(236, 72, 153, 0.35);
+    --text: #fafafa;
+    --text-muted: #a1a1aa;
+    --primary: #ec4899;
+    --primary-bright: #f472b6;
+    --primary-hover: #db2777;
+    --primary-glow: rgba(236, 72, 153, 0.28);
+    --success: #22c55e;
+    --danger: #ef4444;
+    --warning: #f59e0b;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+
+  html, body {
+    max-width: 100vw;
+    overflow-x: hidden;
+  }
+
+  body {
+    background-color: var(--bg);
+    background-image:
+      radial-gradient(circle at 15% 10%, rgba(236, 72, 153, 0.14) 0%, transparent 42%),
+      radial-gradient(circle at 85% 85%, rgba(236, 72, 153, 0.09) 0%, transparent 45%),
+      linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    padding: 20px;
+    font-size: 14px;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(14px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes pulseLive {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.35; }
+  }
+
+  header {
+    max-width: 1240px;
+    width: 100%;
+    margin: 0 auto 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 20px;
+    background: rgba(18, 18, 23, 0.88);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    gap: 12px;
+    flex-wrap: wrap;
+    animation: fadeUp 0.4s ease-out;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    text-decoration: none;
+    color: var(--text);
+  }
+
+  .brand-logo-img {
+    height: 60px !important;
+    width: 60px !important;
+    min-width: 60px !important;
+    min-height: 60px !important;
+    flex-shrink: 0;
+    object-fit: contain;
+    background-color: #ffffff;
+    border-radius: 10px;
+    padding: 3px;
+    box-shadow: 0 2px 10px rgba(236, 72, 153, 0.3);
+  }
+
+  .brand-name {
+    font-size: 18px;
+    font-weight: 900;
+    letter-spacing: 0.8px;
+  }
+
+  .brand-name span { color: var(--primary); }
+
+  .nav-links {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .btn {
+    background: var(--surface-elevated);
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 9px 15px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 13px;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    transition: all 0.18s ease;
+  }
+
+  .btn:hover {
+    background: var(--surface-hover);
+    border-color: rgba(255, 255, 255, 0.22);
+    transform: translateY(-1px);
+  }
+
+  .btn.primary {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-hover) 100%);
+    border-color: var(--primary);
+    color: #fff;
+    font-weight: 800;
+    box-shadow: 0 6px 18px -6px var(--primary-glow);
+  }
+  main {
+    max-width: 1240px;
+    width: 100%;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .controls-bar {
+    background: linear-gradient(135deg, rgba(236, 72, 153, 0.16) 0%, rgba(18, 18, 23, 0.96) 65%);
+    border: 1px solid var(--border-pink);
+    border-radius: 18px;
+    padding: 16px 22px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+    animation: fadeUp 0.45s ease-out;
+  }
+
+  .controls-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .control-select {
+    background: var(--bg);
+    border: 1px solid var(--border-pink);
+    color: var(--text);
+    padding: 10px 14px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 800;
+    outline: none;
+    min-width: 240px;
+    cursor: pointer;
+  }
+
+  .sync-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    background: rgba(34, 197, 94, 0.12);
+    border: 1px solid rgba(34, 197, 94, 0.35);
+    color: #86efac;
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 800;
+  }
+
+  .sync-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--success);
+    animation: pulseLive 1.8s infinite;
+  }
+
+  .showcase-grid {
+    display: grid;
+    grid-template-columns: 1.05fr 0.95fr 1.15fr;
+    gap: 20px;
+    align-items: stretch;
+    animation: fadeUp 0.5s ease-out;
+  }
+
+  @media (max-width: 1024px) {
+    .showcase-grid { grid-template-columns: 1fr; }
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 16px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .card.pink-border {
+    border-color: var(--border-pink);
+    background: linear-gradient(160deg, rgba(236, 72, 153, 0.13) 0%, rgba(18, 18, 23, 0.96) 55%);
+  }
+
+  .section-label {
+    font-size: 11.5px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--primary-bright);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .badge-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
+  .jersey-tag {
+    background: var(--primary);
+    color: #fff;
+    font-weight: 900;
+    font-size: 14px;
+    padding: 4px 11px;
+    border-radius: 8px;
+  }
+
+  .role-tag {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    font-weight: 800;
+    font-size: 11px;
+    padding: 4px 9px;
+    border-radius: 8px;
+    text-transform: uppercase;
+  }
+
+  .player-title {
+    font-size: 30px;
+    font-weight: 900;
+    line-height: 1.08;
+    text-transform: uppercase;
+    letter-spacing: -0.5px;
+  }
+
+  .player-subtitle {
+    font-size: 12.5px;
+    color: var(--text-muted);
+    margin-top: 4px;
+    font-weight: 600;
+  }
+
+  .kpi-mini-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+
+  .kpi-box {
+    background: rgba(8, 8, 11, 0.7);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 14px;
+  }
+
+  .kpi-box.accent { border-color: var(--border-pink); }
+
+  .kpi-box-lbl {
+    font-size: 10.5px;
+    font-weight: 800;
+    color: var(--text-muted);
+    text-transform: uppercase;
+  }
+
+  .kpi-box-val {
+    font-size: 24px;
+    font-weight: 900;
+    margin-top: 2px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .kpi-box-val.pink { color: var(--primary-bright); }
+  .kpi-box-val.green { color: var(--success); }
+
+  .kpi-box-sub {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+
+  .bars-group {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+  }
+
+  .bar-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+
+  .bar-track {
+    height: 7px;
+    background: var(--bg);
+    border-radius: 999px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+
+  .bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--primary) 0%, var(--primary-bright) 100%);
+    border-radius: 999px;
+    transition: width 0.45s ease;
+  }
+
+  .fullbody-stage {
+    background: radial-gradient(circle at 50% 45%, rgba(236, 72, 153, 0.25) 0%, rgba(18, 18, 23, 0.98) 72%);
+    border: 1px solid var(--border-pink);
+    border-radius: 18px;
+    position: relative;
+    min-height: 460px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    overflow: hidden;
+    padding: 18px 18px 0;
+  }
+
+  .watermark-number {
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 175px;
+    font-weight: 900;
+    line-height: 1;
+    color: rgba(236, 72, 153, 0.14);
+    user-select: none;
+    pointer-events: none;
+    letter-spacing: -6px;
+  }
+
+  .watermark-crest {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    width: 52px;
+    opacity: 0.85;
+    filter: drop-shadow(0 0 8px rgba(236, 72, 153, 0.45));
+    pointer-events: none;
+  }
+
+  .fullbody-photo {
+    position: relative;
+    z-index: 2;
+    max-height: 430px;
+    width: auto;
+    max-width: 100%;
+    object-fit: contain;
+    filter: drop-shadow(0 14px 26px rgba(0, 0, 0, 0.88));
+    transition: transform 0.3s ease;
+  }
+
+  .fullbody-stage:hover .fullbody-photo { transform: scale(1.025); }
+
+  .stage-glow {
+    position: absolute;
+    bottom: -16px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 78%;
+    height: 38px;
+    background: radial-gradient(ellipse at center, rgba(236, 72, 153, 0.58) 0%, transparent 70%);
+    z-index: 1;
+  }
+
+  .radar-box {
+    position: relative;
+    height: 235px;
+    width: 100%;
+  }
+
+  .mini-court-wrap {
+    width: 100%;
+    max-width: 270px;
+    margin: 0 auto;
+  }
+
+  svg#player-court {
+    width: 100%;
+    height: auto;
+    background: #101014;
+    border: 1.5px solid #3f3f46;
+    border-radius: 8px;
+    display: block;
+  }
+
+  .bottom-grid {
+    display: grid;
+    grid-template-columns: 1fr 1.35fr;
+    gap: 20px;
+    animation: fadeUp 0.55s ease-out;
+  }
+
+  @media (max-width: 980px) {
+    .bottom-grid { grid-template-columns: 1fr; }
+  }
+
+  .trend-box {
+    position: relative;
+    height: 245px;
+    width: 100%;
+  }
+
+  .table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  th, td {
+    padding: 9px 10px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  th {
+    background: var(--bg);
+    color: var(--text-muted);
+    font-weight: 800;
+    text-transform: uppercase;
+    font-size: 11px;
+  }
+
+  td:first-child, th:first-child {
+    text-align: left;
+    position: sticky;
+    left: 0;
+    background: var(--surface);
+    z-index: 1;
+  }
+
+  th:first-child { background: var(--bg); }
+
+  .badge-live {
+    background: rgba(236, 72, 153, 0.2);
+    border: 1px solid var(--primary);
+    color: var(--primary-bright);
+    font-size: 10px;
+    font-weight: 900;
+    padding: 2px 6px;
+    border-radius: 5px;
+    margin-right: 6px;
+  }
+
+  @media (max-width: 768px) {
+    body { padding: 12px; }
+    header { flex-direction: column; align-items: stretch; }
+    .control-select { width: 100%; }
+    .fullbody-stage { min-height: 360px; }
+    .fullbody-photo { max-height: 340px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <a href="archivio.html" class="brand">
+    <img class="brand-logo-img" src="logo-francostats.png" alt="FRANCOSTATS">
+    <div class="brand-name">FRANCO<span>STATS</span></div>
+  </a>
+
+  <div class="nav-links">
+    <a href="archivio.html" class="btn primary">← Torna all'Archivio</a>
+    <a href="dashboard.html" class="btn">📊 Dashboard Live</a>
+    <a href="index.html" class="btn">🏠 Home</a>
+  </div>
+</header>
+
+<main>
+  <section class="controls-bar">
+    <div class="controls-left">
+      <select id="player-selector" class="control-select" onchange="onPlayerChange(this.value)">
+        <option value="">Caricamento roster...</option>
+      </select>
+
+      <select id="scope-selector" class="control-select" onchange="rebuildAndRender()">
+        <option value="ALL">Archivio + Partita Live</option>
+        <option value="ARCHIVE">Solo Archivio Salvato</option>
+        <option value="LIVE">Solo Partita Live in Corso</option>
+      </select>
+    </div>
+
+    <div class="sync-pill">
+      <span class="sync-dot"></span>
+      <span id="sync-status-text">LIVE SYNC ATTIVO</span>
+    </div>
+  </section>
+
+  <section class="showcase-grid">
+    <!-- COLONNA 1: DATI & MEDIE -->
+    <div class="card pink-border">
+      <div>
+        <div class="badge-row">
+          <span class="jersey-tag" id="p-num">#00</span>
+          <span class="role-tag" id="p-role">ROSTER</span>
+        </div>
+        <h1 class="player-title" id="p-name">Giocatrice</h1>
+        <div class="player-subtitle" id="p-sub">0 partite · 00:00 min medi</div>
+      </div>
+
+      <div class="kpi-mini-grid">
+        <div class="kpi-box accent">
+          <div class="kpi-box-lbl">Punti / Gara</div>
+          <div class="kpi-box-val pink" id="kpi-ppg">0.0</div>
+          <div class="kpi-box-sub" id="kpi-pts-tot">0 totali</div>
+        </div>
+        <div class="kpi-box accent">
+          <div class="kpi-box-lbl">Valutazione (VAL)</div>
+          <div class="kpi-box-val green" id="kpi-val">0.0</div>
+          <div class="kpi-box-sub" id="kpi-val-tot">0 totale</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-box-lbl">Rimbalzi / Gara</div>
+          <div class="kpi-box-val" id="kpi-rpg">0.0</div>
+          <div class="kpi-box-sub" id="kpi-reb-split">0.0 RO · 0.0 RD</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-box-lbl">Assist / Gara</div>
+          <div class="kpi-box-val" id="kpi-apg">0.0</div>
+          <div class="kpi-box-sub" id="kpi-stl-blk">0.0 PR · 0.0 STP</div>
+        </div>
+      </div>
+
+      <div class="bars-group">
+        <div>
+          <div class="bar-head"><span>Tiri da 2 Punti (2PT)</span><span id="txt-2pt">0/0 (0%)</span></div>
+          <div class="bar-track"><div class="bar-fill" id="bar-2pt" style="width:0%"></div></div>
+        </div>
+        <div>
+          <div class="bar-head"><span>Tiri da 3 Punti (3PT)</span><span id="txt-3pt">0/0 (0%)</span></div>
+          <div class="bar-track"><div class="bar-fill" id="bar-3pt" style="width:0%"></div></div>
+        </div>
+        <div>
+          <div class="bar-head"><span>Tiri Liberi (TL)</span><span id="txt-1pt">0/0 (0%)</span></div>
+          <div class="bar-track"><div class="bar-fill" id="bar-1pt" style="width:0%"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- COLONNA 2: IMMAGINE FULL BODY -->
+    <div class="fullbody-stage">
+      <div class="watermark-number" id="bg-num">00</div>
+      <img src="logo-gattamelata.png" class="watermark-crest" alt="">
+      <img id="player-fullbody" class="fullbody-photo" src="logo-gattamelata.png" alt="Giocatrice Full Body">
+      <div class="stage-glow"></div>
+    </div>
+
+    <!-- COLONNA 3: RADAR & MAPPA TIRI -->
+    <div class="card">
+      <div>
+        <div class="section-label">
+          <span>Profilo Tecnico (Radar)</span>
+          <span style="color:var(--text-muted)">0 – 100</span>
+        </div>
+        <div class="radar-box">
+          <canvas id="radarChart"></canvas>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-label" style="margin-bottom:8px;">
+          <span>Mappa Tiri Giocatrice</span>
+          <span id="shots-summary-lbl">0 tiri</span>
+        </div>
+        <div class="mini-court-wrap">
+          <svg id="player-court" viewBox="0 0 500 470">
+            <rect x="0" y="0" width="500" height="470" fill="none" stroke="#3f3f46" stroke-width="2"/>
+            <rect x="170" y="0" width="160" height="190" fill="none" stroke="#3f3f46" stroke-width="2"/>
+            <circle cx="250" cy="190" r="60" fill="none" stroke="#3f3f46" stroke-width="2"/>
+            <path d="M 30 0 L 30 140 A 225 225 0 0 0 470 140 L 470 0" fill="none" stroke="#3f3f46" stroke-width="2"/>
+            <line x1="220" y1="40" x2="280" y2="40" stroke="#a1a1aa" stroke-width="3"/>
+            <circle cx="250" cy="52" r="9" fill="none" stroke="#ec4899" stroke-width="2.5"/>
+            <g id="player-shots-layer"></g>
+          </svg>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="bottom-grid">
+    <div class="card">
+      <div class="section-label">
+        <span>Andamento Partite</span>
+        <span style="color:var(--text-muted)">PUNTI VS VAL</span>
+      </div>
+      <div class="trend-box">
+        <canvas id="trendChart"></canvas>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-label">
+        <span>Storico Gare Giocatrice</span>
+        <span id="gamelog-badge">0 GARE</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Avversaria</th>
+              <th>MIN</th>
+              <th>PTS</th>
+              <th>2P</th>
+              <th>3P</th>
+              <th>TL</th>
+              <th>RIM (O/D)</th>
+              <th>AST</th>
+              <th>P.REC</th>
+              <th>PER</th>
+              <th>VAL</th>
+            </tr>
+          </thead>
+          <tbody id="gamelog-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+<script>
+  if (localStorage.getItem("francostats_auth_ok") !== "true") {
+    window.location.href = "login.html";
+  }
+
+  const STORAGE_KEY = "francostats_v15";
+  const ARCHIVE_KEY = "francostats_archive_v1";
+  const DB_HOST = "francostats-default-rtdb.europe-west1.firebasedatabase.app";
+  const LIVE_URL = "https://" + DB_HOST + "/live.json";
+  const MATCHES_URL = "https://" + DB_HOST + "/partite.json";
+
+  let archivedMatches = [];
+  let liveState = null;
+  let playersIndex = {};
+  let selectedPlayerKey = "";
+  let lastDataSignature = "";
+  let radarInstance = null;
+  let trendInstance = null;
+
+  function calcVAL(st) {
+    const missedFG = ((st.a2 || 0) - (st.m2 || 0)) + ((st.a3 || 0) - (st.m3 || 0));
+    const missedFT = ((st.a1 || 0) - (st.m1 || 0));
+    return (st.pts || 0) + (st.oreb || 0) + (st.dreb || 0) + (st.ast || 0) + (st.stl || 0) + (st.blk || 0) + (st.fd || 0)
+           - missedFG - missedFT - (st.tov || 0) - (st.blkr || 0) - (st.pf || 0);
+  }
+
+  function formatMin(sec) {
+    const s = Math.max(0, Math.floor(sec || 0));
+    return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+  }
+
+  function pctNum(m, a) {
+    return a ? Math.round((m / a) * 100) : 0;
+  }
+
+  function getFullBodyCandidates(num, name) {
+    const slug = String(name || "")
+      .toLowerCase()
+      .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/(^-|-$)/g, "");
+    const n = String(num || "0").trim();
+    return [
+      `players/${n}-${slug}.png`,
+      `players/${n}.png`,
+      `players/${slug}.png`,
+      `logo-gattamelata.png`
+    ];
+  }
+
+  function setFullBodyImage(num, name) {
+    const imgEl = document.getElementById("player-fullbody");
+    const list = getFullBodyCandidates(num, name);
+    let i = 0;
+    imgEl.onerror = () => {
+      if (i < list.length) imgEl.src = list[i++];
+    };
+    imgEl.src = list[i++];
+  }
+
+  async function syncAllData() {
+    try {
+      const [archRes, liveRes] = await Promise.all([
+        fetch(MATCHES_URL),
+        fetch(LIVE_URL)
+      ]);
+
+      if (archRes.ok) {
+        const archData = await archRes.json();
+        if (archData && typeof archData === "object") {
+          archivedMatches = Object.keys(archData).map(k => archData[k]).sort((a, b) => (a.id || 0) - (b.id || 0));
+          localStorage.setItem(ARCHIVE_KEY, JSON.stringify(archivedMatches));
+        } else {
+          archivedMatches = [];
+        }
+      } else {
+        archivedMatches = JSON.parse(localStorage.getItem(ARCHIVE_KEY) || "[]");
+      }
+
+      if (liveRes.ok) {
+        const cloudLive = await liveRes.json();
+        if (cloudLive && Array.isArray(cloudLive.players)) {
+          liveState = cloudLive;
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(cloudLive));
+        }
+      } else {
+        liveState = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+      }
+    } catch (e) {
+      archivedMatches = JSON.parse(localStorage.getItem(ARCHIVE_KEY) || "[]");
+      liveState = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+    }
+
+    const sig = JSON.stringify({ a: archivedMatches, l: liveState });
+    if (sig !== lastDataSignature) {
+      lastDataSignature = sig;
+      rebuildAndRender();
+    }
+
+    const now = new Date();
+    document.getElementById("sync-status-text").textContent =
+      "AGGIORNATO " + String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0") + ":" + String(now.getSeconds()).padStart(2, "0");
+  }
+
+  window.addEventListener("storage", (e) => {
+    if (e.key === STORAGE_KEY || e.key === ARCHIVE_KEY) {
+      try {
+        archivedMatches = JSON.parse(localStorage.getItem(ARCHIVE_KEY) || "[]");
+        liveState = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+        rebuildAndRender();
+      } catch (err) {}
+    }
+  });
+
+  function hasLiveActivity(live) {
+    if (!live || !Array.isArray(live.players)) return false;
+    if ((live.homeScore || 0) > 0 || (live.awayScore || 0) > 0) return true;
+    if (Array.isArray(live.logs) && live.logs.length > 0) return true;
+    return live.players.some(p => {
+      const s = p.stats || {};
+      return (s.sec || 0) > 0 || (s.pts || 0) > 0 || (s.a2 || 0) > 0 || (s.a3 || 0) > 0 ||
+             (s.a1 || 0) > 0 || (s.oreb || 0) > 0 || (s.dreb || 0) > 0 || (s.ast || 0) > 0 || (s.pf || 0) > 0;
+    });
+  }
+
+  function rebuildAndRender() {
+    const scope = document.getElementById("scope-selector").value;
+    playersIndex = {};
+
+    const matchesToProcess = [];
+
+    if (scope === "ALL" || scope === "ARCHIVE") {
+      archivedMatches.forEach(m => {
+        matchesToProcess.push({
+          isLive: false,
+          matchDate: m.matchDate || m.date || "N/D",
+          awayName: m.awayName || m.opponent || "AVVERSARI",
+          players: Array.isArray(m.players) ? m.players : [],
+          shots: Array.isArray(m.shots) ? m.shots : []
+        });
+      });
+    }
+
+    if ((scope === "ALL" || scope === "LIVE") && hasLiveActivity(liveState)) {
+      matchesToProcess.push({
+        isLive: true,
+        matchDate: "IN CORSO",
+        awayName: (liveState.awayName || "AVVERSARI").trim() || "AVVERSARI",
+        players: Array.isArray(liveState.players) ? liveState.players : [],
+        shots: Array.isArray(liveState.shots) ? liveState.shots : []
+      });
+    }
+
+    matchesToProcess.forEach(m => {
+      m.players.forEach(p => {
+        const key = (p.name || "Giocatrice").trim().toUpperCase();
+        if (!playersIndex[key]) {
+          playersIndex[key] = {
+            key: key,
+            name: p.name || "Giocatrice",
+            num: p.num || "0",
+            role: p.role || "ROSTER",
+            games: [],
+            shots: []
+          };
+        }
+        if (p.num) playersIndex[key].num = p.num;
+        if (p.role) playersIndex[key].role = p.role;
+
+        const s = p.stats || {};
+        const syncedStats = Object.assign({}, s, {
+          pts: ((s.m2 || 0) * 2) + ((s.m3 || 0) * 3) + (s.m1 || 0)
+        });
+
+        const played = m.isLive || (syncedStats.sec || 0) > 0 || (syncedStats.pts || 0) > 0 ||
+                       (syncedStats.a2 || 0) > 0 || (syncedStats.a3 || 0) > 0 || (syncedStats.a1 || 0) > 0 ||
+                       (syncedStats.oreb || 0) > 0 || (syncedStats.dreb || 0) > 0 || (syncedStats.ast || 0) > 0 || (syncedStats.pf || 0) > 0;
+
+        if (played) {
+          playersIndex[key].games.push({
+            isLive: m.isLive,
+            matchDate: m.matchDate,
+            awayName: m.awayName,
+            stats: syncedStats,
+            val: calcVAL(syncedStats)
+          });
+        }
+
+        const pShots = m.shots.filter(sh =>
+          String(sh.playerId) === String(p.id) ||
+          (sh.playerName && sh.playerName.trim().toUpperCase() === key)
+        );
+        playersIndex[key].shots.push(...pShots);
+      });
+    });
+
+    if (liveState && Array.isArray(liveState.players)) {
+      liveState.players.forEach(p => {
+        const key = (p.name || "Giocatrice").trim().toUpperCase();
+        if (!playersIndex[key]) {
+          playersIndex[key] = {
+            key: key,
+            name: p.name || "Giocatrice",
+            num: p.num || "0",
+            role: p.role || "ROSTER",
+            games: [],
+            shots: []
+          };
+        }
+      });
+    }
+
+    const selector = document.getElementById("player-selector");
+    const keys = Object.keys(playersIndex).sort((a, b) => Number(playersIndex[a].num || 999) - Number(playersIndex[b].num || 999));
+
+    if (keys.length === 0) {
+      selector.innerHTML = '<option value="">Nessuna giocatrice trovata</option>';
+      return;
+    }
+
+    selector.innerHTML = keys.map(k => {
+      const pl = playersIndex[k];
+      return `<option value="${k}">#${pl.num} ${pl.name} (${pl.games.length} gare)</option>`;
+    }).join("");
+
+    const urlPlayer = (new URLSearchParams(window.location.search).get("player") || "").toUpperCase();
+    if (!selectedPlayerKey || !playersIndex[selectedPlayerKey]) {
+      selectedPlayerKey = playersIndex[urlPlayer] ? urlPlayer : keys[0];
+    }
+
+    selector.value = selectedPlayerKey;
+    renderPlayerProfile(selectedPlayerKey);
+  }
+  function onPlayerChange(key) {
+    selectedPlayerKey = key;
+    renderPlayerProfile(key);
+  }
+
+  function renderPlayerProfile(key) {
+    const pl = playersIndex[key];
+    if (!pl) return;
+
+    document.getElementById("p-num").textContent = "#" + pl.num;
+    document.getElementById("bg-num").textContent = pl.num;
+    document.getElementById("p-role").textContent = pl.role || "ROSTER";
+    document.getElementById("p-name").textContent = pl.name;
+    setFullBodyImage(pl.num, pl.name);
+
+    const gp = pl.games.length;
+    let tot = { sec:0, pts:0, m2:0, a2:0, m3:0, a3:0, m1:0, a1:0, oreb:0, dreb:0, ast:0, stl:0, tov:0, blk:0, val:0 };
+
+    pl.games.forEach(g => {
+      const s = g.stats;
+      tot.sec += (s.sec || 0);
+      tot.pts += (s.pts || 0);
+      tot.m2 += (s.m2 || 0); tot.a2 += (s.a2 || 0);
+      tot.m3 += (s.m3 || 0); tot.a3 += (s.a3 || 0);
+      tot.m1 += (s.m1 || 0); tot.a1 += (s.a1 || 0);
+      tot.oreb += (s.oreb || 0); tot.dreb += (s.dreb || 0);
+      tot.ast += (s.ast || 0); tot.stl += (s.stl || 0);
+      tot.tov += (s.tov || 0); tot.blk += (s.blk || 0);
+      tot.val += g.val;
+    });
+
+    const avgSec = gp ? Math.round(tot.sec / gp) : 0;
+    document.getElementById("p-sub").textContent = `${gp} partite · ${formatMin(avgSec)} min/gara`;
+    document.getElementById("kpi-ppg").textContent = gp ? (tot.pts / gp).toFixed(1) : "0.0";
+    document.getElementById("kpi-pts-tot").textContent = `${tot.pts} punti totali`;
+    document.getElementById("kpi-val").textContent = gp ? (tot.val / gp).toFixed(1) : "0.0";
+    document.getElementById("kpi-val-tot").textContent = `${tot.val} VAL totale`;
+    document.getElementById("kpi-rpg").textContent = gp ? ((tot.oreb + tot.dreb) / gp).toFixed(1) : "0.0";
+    document.getElementById("kpi-reb-split").textContent = gp ? `${(tot.oreb/gp).toFixed(1)} RO · ${(tot.dreb/gp).toFixed(1)} RD` : "0.0 RO · 0.0 RD";
+    document.getElementById("kpi-apg").textContent = gp ? (tot.ast / gp).toFixed(1) : "0.0";
+    document.getElementById("kpi-stl-blk").textContent = gp ? `${(tot.stl/gp).toFixed(1)} PR · ${(tot.blk/gp).toFixed(1)} STP` : "0.0 PR · 0.0 STP";
+
+    const p2 = pctNum(tot.m2, tot.a2);
+    const p3 = pctNum(tot.m3, tot.a3);
+    const p1 = pctNum(tot.m1, tot.a1);
+    document.getElementById("txt-2pt").textContent = `${tot.m2}/${tot.a2} (${p2}%)`;
+    document.getElementById("bar-2pt").style.width = `${p2}%`;
+    document.getElementById("txt-3pt").textContent = `${tot.m3}/${tot.a3} (${p3}%)`;
+    document.getElementById("bar-3pt").style.width = `${p3}%`;
+    document.getElementById("txt-1pt").textContent = `${tot.m1}/${tot.a1} (${p1}%)`;
+    document.getElementById("bar-1pt").style.width = `${p1}%`;
+
+    renderPlayerShotChart(pl.shots);
+    renderRadar(gp, tot);
+    renderTrend(pl.games);
+    renderGameLog(pl.games);
+  }
+
+  function renderPlayerShotChart(shots) {
+    const layer = document.getElementById("player-shots-layer");
+    layer.innerHTML = "";
+    const madeCount = shots.filter(s => s.made).length;
+    document.getElementById("shots-summary-lbl").textContent = `${madeCount}/${shots.length} dal campo`;
+
+    const svgNS = "http://w3.org";
+    shots.forEach(s => {
+      if (s.made) {
+        const c = document.createElementNS(svgNS, "circle");
+        c.setAttribute("cx", s.x);
+        c.setAttribute("cy", s.y);
+        c.setAttribute("r", "7");
+        c.setAttribute("fill", "#22c55e");
+        c.setAttribute("stroke", "#052e16");
+        c.setAttribute("stroke-width", "1.8");
+        layer.appendChild(c);
+      } else {
+        const sz = 5.5;
+        const l1 = document.createElementNS(svgNS, "line");
+        l1.setAttribute("x1", s.x - sz); l1.setAttribute("y1", s.y - sz);
+        l1.setAttribute("x2", s.x + sz); l1.setAttribute("y2", s.y + sz);
+        l1.setAttribute("stroke", "#ef4444"); l1.setAttribute("stroke-width", "2.8");
+        const l2 = document.createElementNS(svgNS, "line");
+        l2.setAttribute("x1", s.x + sz); l2.setAttribute("y1", s.y - sz);
+        l2.setAttribute("x2", s.x - sz); l2.setAttribute("y2", s.y + sz);
+        l2.setAttribute("stroke", "#ef4444"); l2.setAttribute("stroke-width", "2.8");
+        layer.append(l1, l2);
+      }
+    });
+  }
+
+  function renderRadar(gp, tot) {
+    const ctx = document.getElementById("radarChart").getContext("2d");
+    if (radarInstance) radarInstance.destroy();
+
+    const clamp = v => gp === 0 ? 0 : Math.min(100, Math.max(8, Math.round(v)));
+    const atk = clamp((tot.pts / (gp || 1)) * 5.5);
+    const shoot = clamp(((pctNum(tot.m2, tot.a2) + pctNum(tot.m3, tot.a3) + pctNum(tot.m1, tot.a1)) / 3) * 1.4);
+    const reb = clamp(((tot.oreb + tot.dreb) / (gp || 1)) * 10);
+    const play = clamp((tot.ast / (gp || 1)) * 18);
+    const def = clamp(((tot.stl + tot.blk) / (gp || 1)) * 22);
+    const eff = clamp(((tot.val / (gp || 1)) + 5) * 4.5);
+
+    radarInstance = new Chart(ctx, {
+      type: "radar",
+      data: {
+        labels: ["Realizzo", "Tiro %", "Rimbalzi", "Regia", "Difesa", "VAL"],
+        datasets: [{
+          data: [atk, shoot, reb, play, def, eff],
+          backgroundColor: "rgba(236, 72, 153, 0.28)",
+          borderColor: "#ec4899",
+          borderWidth: 2.5,
+          pointBackgroundColor: "#f472b6",
+          pointBorderColor: "#fff"
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          r: {
+            min: 0,
+            max: 100,
+            ticks: { display: false },
+            grid: { color: "rgba(255, 255, 255, 0.08)" },
+            angleLines: { color: "rgba(255, 255, 255, 0.1)" },
+            pointLabels: { color: "#e4e4e7", font: { size: 11, weight: "700" } }
+          }
+        }
+      }
+    });
+  }
+
+  function renderTrend(games) {
+    const ctx = document.getElementById("trendChart").getContext("2d");
+    if (trendInstance) trendInstance.destroy();
+
+    trendInstance = new Chart(ctx, {
+      type: "line",
+      data: {
+        labels: games.map(g => (g.isLive ? "LIVE: " : "") + g.awayName.slice(0, 11)),
+        datasets: [
+          {
+            label: "Punti",
+            data: games.map(g => g.stats.pts || 0),
+            borderColor: "#ec4899",
+            backgroundColor: "rgba(236, 72, 153, 0.18)",
+            fill: true,
+            tension: 0.3,
+            borderWidth: 2.5
+          },
+          {
+            label: "VAL",
+            data: games.map(g => g.val || 0),
+            borderColor: "#22c55e",
+            borderDash:,
+            tension: 0.3,
+            borderWidth: 2
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: false,
+        plugins: { legend: { labels: { color: "#a1a1aa", font: { size: 11, weight: "700" } } } },
+        scales: {
+          x: { ticks: { color: "#a1a1aa", font: { size: 10.5 } }, grid: { display: false } },
+          y: { ticks: { color: "#a1a1aa", font: { size: 10.5 } }, grid: { color: "rgba(255,255,255,0.06)" } }
+        }
+      }
+    });
+  }
+
+  function renderGameLog(games) {
+    document.getElementById("gamelog-badge").textContent = `${games.length} GARE`;
+    const tbody = document.getElementById("gamelog-body");
+
+    if (games.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="11" style="text-align:center;color:var(--text-muted);padding:18px;">Nessuna statistica registrata</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = [...games].reverse().map(g => {
+      const s = g.stats;
+      const reb = (s.oreb || 0) + (s.dreb || 0);
+      const badge = g.isLive ? '<span class="badge-live">LIVE</span>' : "";
+      return `
+        <tr>
+          <td>${badge}<strong>${g.awayName}</strong> <span style="color:var(--text-muted); font-size:11px;">(${g.matchDate})</span></td>
+          <td>${formatMin(s.sec)}</td>
+          <td><strong style="color:var(--primary-bright);">${s.pts || 0}</strong></td>
+          <td>${s.m2 || 0}/${s.a2 || 0}</td>
+          <td>${s.m3 || 0}/${s.a3 || 0}</td>
+          <td>${s.m1 || 0}/${s.a1 || 0}</td>
+          <td><strong>${reb}</strong> (${s.oreb || 0}/${s.dreb || 0})</td>
+          <td>${s.ast || 0}</td>
+          <td>${s.stl || 0}</td>
+          <td>${s.tov || 0}</td>
+          <td><strong style="color:var(--success);">${g.val}</strong></td>
+        </tr>
+      `;
+    }).join("");
+  }
+
+  syncAllData();
+  setInterval(syncAllData, 4000);
+</script>
+</body>
+</html>
