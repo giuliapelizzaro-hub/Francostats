@@ -1,0 +1,22 @@
+{
+  "name": "FRANCOSTATS",
+  "short_name": "FRANCOSTATS",
+  "description": "Statistiche Basket Live & Scouting",
+  "start_url": "./login.html",
+  "display": "standalone",
+  "background_color": "#08080b",
+  "theme_color": "#ec4899",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "logo-francostats.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "logo-francostats.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
