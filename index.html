@@ -776,10 +776,12 @@ white-space: nowrap;
   const STORAGE_KEY = "francostats_v15";
   const ARCHIVE_KEY = "francostats_archive_v1";
   const DB_HOST = "francostats-default-rtdb.europe-west1.firebasedatabase.app";
+  const LIVE_URL = "https://" + DB_HOST + "/live.json";
   const ROSTER_URL = "https://" + DB_HOST + "/roster.json";
   const MATCHES_URL = "https://" + DB_HOST + "/partite.json";
 
   let cachedCloudRoster = null;
+  let cachedCloudLive = null;
 
   // Gestione schermata Welcome / Loading iniziale
   window.addEventListener("DOMContentLoaded", () => {
@@ -811,11 +813,26 @@ white-space: nowrap;
     return m + ":" + rem;
   }
 
+  function renderActiveMatchBanner(matchObj) {
+    if (!matchObj) return;
+    const hasActivity = (matchObj.homeScore > 0 || matchObj.awayScore > 0 || (matchObj.logs && matchObj.logs.length > 0));
+    if (hasActivity) {
+      const card = document.getElementById("active-match-card");
+      if (card) card.style.display = "flex";
+      const away = (matchObj.awayName || "AVVERSARI").trim();
+      const summaryEl = document.getElementById("active-match-summary");
+      const metaEl = document.getElementById("active-match-meta");
+      if (summaryEl) summaryEl.textContent = "Gattamelata Padova " + matchObj.homeScore + " - " + matchObj.awayScore + " " + away;
+      if (metaEl) metaEl.textContent = (matchObj.quarter || "1° Quarto") + " · Tempo rimasto " + formatTime(matchObj.seconds ?? 600);
+    }
+  }
+
   async function syncHomeCountsFromCloud() {
     try {
-      const [matchesRes, rosterRes] = await Promise.all([
+      const [matchesRes, rosterRes, liveRes] = await Promise.all([
         fetch(MATCHES_URL),
-        fetch(ROSTER_URL)
+        fetch(ROSTER_URL),
+        fetch(LIVE_URL)
       ]);
 
       if (matchesRes.ok) {
@@ -835,6 +852,15 @@ white-space: nowrap;
           if (elRoster) elRoster.textContent = rosterData.length;
         }
       }
+
+      if (liveRes.ok) {
+        const liveData = await liveRes.json();
+        if (liveData && Array.isArray(liveData.players)) {
+          cachedCloudLive = liveData;
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(liveData));
+          renderActiveMatchBanner(liveData);
+        }
+      }
     } catch (e) {
       console.warn("Errore sincronizzazione contatori Home:", e);
     }
@@ -851,16 +877,7 @@ white-space: nowrap;
       if (Array.isArray(current.players)) {
         document.getElementById("roster-count").textContent = current.players.length;
       }
-      const hasActivity = (current.homeScore > 0 || current.awayScore > 0 || (current.logs && current.logs.length > 0));
-      if (hasActivity) {
-        const card = document.getElementById("active-match-card");
-        card.style.display = "flex";
-        const away = (current.awayName || "AVVERSARI").trim();
-        document.getElementById("active-match-summary").textContent =
-          "Gattamelata Padova " + current.homeScore + " - " + current.awayScore + " " + away;
-        document.getElementById("active-match-meta").textContent =
-          (current.quarter || "1° Quarto") + " · Tempo rimasto " + formatTime(current.seconds ?? 600);
-      }
+      renderActiveMatchBanner(current);
     }
 
     syncHomeCountsFromCloud();
@@ -873,7 +890,7 @@ white-space: nowrap;
     const venue = document.getElementById("setup-venue").value;
     const competition = document.getElementById("setup-comp").value.trim();
 
-    const existing = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    const existing = cachedCloudLive || JSON.parse(localStorage.getItem(STORAGE_KEY));
     const hasActivity = existing && (existing.homeScore > 0 || existing.awayScore > 0 || (existing.logs && existing.logs.length > 0));
 
     if (hasActivity) {
@@ -881,7 +898,6 @@ white-space: nowrap;
       if (!ok) return;
     }
 
-    // Prova a scaricare l'ultimissimo roster da Firebase prima di avviare la gara
     let cloudPlayers = cachedCloudRoster;
     try {
       const res = await fetch(ROSTER_URL);
@@ -916,6 +932,7 @@ white-space: nowrap;
     }
 
     const newState = {
+      updatedAt: Date.now(),
       matchDate: matchDate,
       venue: venue,
       competition: competition,
@@ -937,11 +954,23 @@ white-space: nowrap;
     };
 
     localStorage.setItem(STORAGE_KEY, JSON.stringify(newState));
+
+    try {
+      await fetch(LIVE_URL, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(newState)
+      });
+    } catch (e) {
+      console.warn("Errore invio nuova partita a Firebase:", e);
+    }
+
     window.location.href = "dashboard.html";
   }
 
   initWelcome();
 </script>
+
 
 </body>
 </html>
