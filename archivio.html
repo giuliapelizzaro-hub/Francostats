@@ -772,6 +772,7 @@ min-height: 65px !important;
     document.getElementById("kpi-ppg").textContent = total ? (ptsFor / total).toFixed(1) : "0.0";
     document.getElementById("kpi-oppg").textContent = total ? (ptsAgainst / total).toFixed(1) : "0.0";
   }
+
   function escapeHTML(str) {
     return String(str || "").replace(/[&<>"']/g, function(c) {
       return {
@@ -783,7 +784,6 @@ min-height: 65px !important;
       }[c];
     });
   }
-
   function renderMatches() {
     const archive = getArchive();
     updateKPIs(archive);
@@ -952,7 +952,6 @@ min-height: 65px !important;
 
     document.getElementById("boxscore-modal").classList.add("open");
   }
-
   function closeModal() {
     document.getElementById("boxscore-modal").classList.remove("open");
   }
@@ -996,13 +995,22 @@ min-height: 65px !important;
 
     try {
       if (m.firebaseKey) {
-        await fetch("https://" + DB_HOST + "/partite/" + m.firebaseKey + ".json", {
+        const res = await fetch("https://" + DB_HOST + "/partite/" + m.firebaseKey + ".json", {
           method: "DELETE"
         });
+        if (!res.ok) {
+          throw new Error("Firebase ha rifiutato l'eliminazione (HTTP " + res.status + "). Controlla le regole del database.");
+        }
       }
+
+      // Rimuove la partita anche dall'array in memoria e dal localStorage
+      cloudArchive.splice(idx, 1);
+      localStorage.setItem(ARCHIVE_KEY, JSON.stringify(cloudArchive));
+
       await loadArchiveFromCloud();
     } catch (e) {
       alert("Errore durante l'eliminazione dal cloud: " + e.message);
+      console.error(e);
     }
   }
 
@@ -1071,5 +1079,6 @@ min-height: 65px !important;
   loadArchiveFromCloud();
 
 </script>
+
 </body>
 </html>
