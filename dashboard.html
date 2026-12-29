@@ -847,43 +847,70 @@ order: -1;
 
 </section>
 
+
 <script>
-  
   if (localStorage.getItem("francostats_auth_ok") !== "true") {
     window.location.href = "login.html";
   }
 
-  /* FIREBASE CLOUD SYNC */
+  /* FIREBASE FULL REALTIME SYNC */
   const DB_HOST = "francostats-default-rtdb.europe-west1.firebasedatabase.app";
+  const LIVE_URL = "https://" + DB_HOST + "/live.json";
   const ROSTER_URL = "https://" + DB_HOST + "/roster.json";
   const MATCHES_URL = "https://" + DB_HOST + "/partite.json";
 
-  async function syncRosterFromCloud() {
-    try {
-      const res = await fetch(ROSTER_URL);
-      if (!res.ok) return;
-      const cloudRoster = await res.json();
-      if (Array.isArray(cloudRoster) && cloudRoster.length > 0) {
-        const currentStatsMap = new Map(
-          state.players.map(p => [p.id, { onCourt: p.onCourt, stats: p.stats }])
-        );
-        state.players = cloudRoster.map(cp => {
-          const existing = currentStatsMap.get(cp.id);
-          return {
-            id: cp.id,
-            num: cp.num,
-            name: cp.name,
-            role: cp.role || "G",
-            onCourt: existing ? existing.onCourt : false,
-            stats: existing ? existing.stats : emptyStats()
-          };
+  let livePushTimeout = null;
+  let lastSyncedJson = "";
+  let isTypingAwayName = false;
+
+  function pushFullStateToCloud() {
+    clearTimeout(livePushTimeout);
+    livePushTimeout = setTimeout(async () => {
+      try {
+        const payload = Object.assign({}, state, {
+          updatedAt: Date.now()
         });
-        render();
-      } else if (state.players.length > 0) {
-        await pushRosterToCloud();
+        const jsonStr = JSON.stringify(payload);
+        lastSyncedJson = jsonStr;
+        await fetch(LIVE_URL, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: jsonStr
+        });
+      } catch (e) {
+        console.warn("Errore invio sync live:", e);
       }
+    }, 300);
+  }
+
+  async function pullFullStateFromCloud() {
+    if (isTypingAwayName || dragInfo) return;
+    try {
+      const res = await fetch(LIVE_URL);
+      if (!res.ok) return;
+      const cloudState = await res.json();
+      if (!cloudState || !Array.isArray(cloudState.players)) return;
+
+      const incomingStr = JSON.stringify(cloudState);
+      if (incomingStr === lastSyncedJson) return;
+
+      if (state.updatedAt && cloudState.updatedAt && state.updatedAt > cloudState.updatedAt) {
+        return;
+      }
+
+      lastSyncedJson = incomingStr;
+      state = Object.assign({}, cloudState, {
+        shots: Array.isArray(cloudState.shots) ? cloudState.shots : [],
+        logs: Array.isArray(cloudState.logs) ? cloudState.logs : [],
+        players: cloudState.players.map(p => Object.assign({}, p, {
+          stats: Object.assign(emptyStats(), p.stats || {})
+        }))
+      });
+
+      localStorage.setItem("francostats_v15", JSON.stringify(state));
+      render(true);
     } catch (e) {
-      console.warn("Errore lettura roster cloud:", e);
+      console.warn("Errore ricezione sync live:", e);
     }
   }
 
@@ -910,9 +937,10 @@ order: -1;
 
     const matchPayload = {
       id: Date.now(),
-      date: new Date().toISOString().split("T")[0],
-      venue: "Casa",
-      opponent: getAwayLabel(),
+      matchDate: state.matchDate || new Date().toISOString().split("T")[0],
+      venue: state.venue || "Casa",
+      competition: state.competition || "",
+      awayName: getAwayLabel(),
       homeScore: state.homeScore,
       awayScore: state.awayScore,
       players: state.players.map(p => ({
@@ -920,9 +948,7 @@ order: -1;
         num: p.num,
         name: p.name,
         role: p.role,
-        stats: p.stats,
-        val: calcVAL(p.stats),
-        oer: calcOER(p.stats)
+        stats: p.stats
       })),
       shots: state.shots,
       logs: state.logs
@@ -994,10 +1020,15 @@ order: -1;
 
   let timerInterval = null;
   let dragInfo = null;
-
   /* UTILITIES */
-  function saveState() {
+  function saveState(skipCloud) {
+    if (!skipCloud) {
+      state.updatedAt = Date.now();
+    }
     localStorage.setItem("francostats_v15", JSON.stringify(state));
+    if (!skipCloud) {
+      pushFullStateToCloud();
+    }
   }
 
   function formatTime(totalSec) {
@@ -1014,8 +1045,10 @@ order: -1;
   }
 
   function updateAwayName(val) {
+    isTypingAwayName = true;
     state.awayName = val;
-    saveState();
+    saveState(false);
+    setTimeout(() => { isTypingAwayName = false; }, 1000);
   }
 
   function calcVAL(s) {
@@ -1032,7 +1065,7 @@ order: -1;
     return ((s.pts / poss) * 100).toFixed(1) + "%";
   }
 
-      /* QUARTERS */
+  /* QUARTERS */
   function setQuarter(q) {
     state.quarter = q;
     state.courtFilter = q;
@@ -1204,8 +1237,7 @@ order: -1;
     state.selectedShotId = null;
     render();
   }
-
-      /* SHOTS */
+  /* SHOTS */
   function registerShotOutcome(made) {
     const p = state.players.find(x => x.id === state.selectedPlayerId);
 
@@ -1478,7 +1510,7 @@ order: -1;
       clearInterval(timerInterval);
       timerInterval = null;
       btn.textContent = "▶ Avvia";
-      saveState();
+      saveState(false);
       return;
     }
 
@@ -1499,7 +1531,7 @@ order: -1;
         clearInterval(timerInterval);
         timerInterval = null;
         btn.textContent = "▶ Avvia";
-        saveState();
+        saveState(false);
       }
     }, 1000);
   }
@@ -1510,9 +1542,8 @@ order: -1;
     state.seconds = 600;
     updateClockDisplay();
     document.getElementById("clock-btn").textContent = "▶ Avvia";
-    saveState();
+    saveState(false);
   }
-
   /* COURT RENDERING */
   function renderShots() {
     const layer = document.getElementById("shots-layer");
@@ -1671,10 +1702,9 @@ order: -1;
       }
     });
   })();
-
   /* MAIN RENDER */
-  function render() {
-    saveState();
+  function render(skipCloud) {
+    saveState(skipCloud);
     updateClockDisplay();
 
     document.getElementById("home-score").textContent = state.homeScore;
@@ -1877,11 +1907,11 @@ order: -1;
   }
 
   /* START */
-  render();
-  syncRosterFromCloud();
-
-    
+  render(true);
+  pullFullStateFromCloud();
+  setInterval(pullFullStateFromCloud, 2000);
 </script>
+
 </body>
 </html>
 
