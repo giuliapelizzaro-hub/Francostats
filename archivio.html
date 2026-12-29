@@ -654,30 +654,92 @@ min-height: 65px !important;
 </div>
 
 <script>
+
   if (localStorage.getItem("francostats_auth_ok") !== "true") {
-  window.location.href = "login.html";
-}
-  const STORAGE_KEY = 'francostats_v15';
-  const ARCHIVE_KEY = 'francostats_archive_v1';
+    window.location.href = "login.html";
+  }
+
+  const STORAGE_KEY = "francostats_v15";
+  const ARCHIVE_KEY = "francostats_archive_v1";
+  const DB_HOST = "francostats-default-rtdb.europe-west1.firebasedatabase.app";
+  const MATCHES_URL = "https://" + DB_HOST + "/partite.json";
+
+  let cloudArchive = [];
 
   function getArchive() {
+    return cloudArchive;
+  }
+
+  async function loadArchiveFromCloud() {
+    const container = document.getElementById("matches-list");
+    if (container) {
+      container.innerHTML = '<div class="empty-state"><h3>Caricamento archivio cloud...</h3></div>';
+    }
+
     try {
-      const raw = JSON.parse(localStorage.getItem(ARCHIVE_KEY));
-      return Array.isArray(raw) ? raw : [];
+      const res = await fetch(MATCHES_URL);
+      if (!res.ok) throw new Error("Errore HTTP " + res.status);
+      const data = await res.json();
+
+      if (data && typeof data === "object") {
+        cloudArchive = Object.keys(data).map(key => {
+          const item = data[key] || {};
+          return Object.assign({}, item, {
+            firebaseKey: key,
+            awayName: item.awayName || item.opponent || "AVVERSARI",
+            matchDate: item.matchDate || item.date || "Data N/D",
+            venue: item.venue || "Casa"
+          });
+        }).sort((a, b) => (a.id || 0) - (b.id || 0));
+      } else {
+        cloudArchive = [];
+        // Se su Firebase non c'è ancora nulla ma hai partite locali, le carica sul cloud
+        const localRaw = JSON.parse(localStorage.getItem(ARCHIVE_KEY) || "[]");
+        if (Array.isArray(localRaw) && localRaw.length > 0) {
+          for (const m of localRaw) {
+            await pushMatchToCloud(m);
+          }
+          return loadArchiveFromCloud();
+        }
+      }
+
+      localStorage.setItem(ARCHIVE_KEY, JSON.stringify(cloudArchive));
+      renderMatches();
     } catch (e) {
-      return [];
+      console.warn("Fallback archivio locale:", e);
+      try {
+        const raw = JSON.parse(localStorage.getItem(ARCHIVE_KEY));
+        cloudArchive = Array.isArray(raw) ? raw : [];
+      } catch (err) {
+        cloudArchive = [];
+      }
+      renderMatches();
     }
   }
 
-  function setArchive(list) {
-    localStorage.setItem(ARCHIVE_KEY, JSON.stringify(list));
+  async function pushMatchToCloud(matchObj) {
+    const payload = Object.assign({}, matchObj, {
+      id: matchObj.id || Date.now(),
+      awayName: matchObj.awayName || matchObj.opponent || "AVVERSARI",
+      matchDate: matchObj.matchDate || matchObj.date || new Date().toISOString().split("T")[0],
+      venue: matchObj.venue || "Casa",
+      archivedAt: matchObj.archivedAt || new Date().toISOString()
+    });
+    delete payload.firebaseKey;
+
+    const res = await fetch(MATCHES_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+    if (!res.ok) throw new Error("Errore HTTP " + res.status);
   }
 
   function formatMin(sec) {
     const s = Math.max(0, Math.floor(sec || 0));
-    const m = String(Math.floor(s / 60)).padStart(2, '0');
-    const r = String(s % 60).padStart(2, '0');
-    return `${m}:${r}`;
+    const m = String(Math.floor(s / 60)).padStart(2, "0");
+    const r = String(s % 60).padStart(2, "0");
+    return m + ":" + r;
   }
 
   function calcVAL(st) {
@@ -688,8 +750,8 @@ min-height: 65px !important;
   }
 
   function pct(m, a) {
-    if (!a) return '0%';
-    return Math.round((m / a) * 100) + '%';
+    if (!a) return "0%";
+    return Math.round((m / a) * 100) + "%";
   }
 
   function updateKPIs(archive) {
@@ -705,47 +767,59 @@ min-height: 65px !important;
       else if (hs < as) losses++;
     });
 
-    document.getElementById('kpi-total').textContent = total;
-    document.getElementById('kpi-record').textContent = `${wins} - ${losses}`;
-    document.getElementById('kpi-ppg').textContent = total ? (ptsFor / total).toFixed(1) : '0.0';
-    document.getElementById('kpi-oppg').textContent = total ? (ptsAgainst / total).toFixed(1) : '0.0';
+    document.getElementById("kpi-total").textContent = total;
+    document.getElementById("kpi-record").textContent = wins + " - " + losses;
+    document.getElementById("kpi-ppg").textContent = total ? (ptsFor / total).toFixed(1) : "0.0";
+    document.getElementById("kpi-oppg").textContent = total ? (ptsAgainst / total).toFixed(1) : "0.0";
+  }
+  function escapeHTML(str) {
+    return String(str || "").replace(/[&<>"']/g, function(c) {
+      return {
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+      }[c];
+    });
   }
 
   function renderMatches() {
     const archive = getArchive();
     updateKPIs(archive);
 
-    const query = document.getElementById('search-input').value.trim().toLowerCase();
-    const resFilter = document.getElementById('filter-result').value;
-    const venueFilter = document.getElementById('filter-venue').value;
+    const query = document.getElementById("search-input").value.trim().toLowerCase();
+    const resFilter = document.getElementById("filter-result").value;
+    const venueFilter = document.getElementById("filter-venue").value;
 
-    const container = document.getElementById('matches-list');
+    const container = document.getElementById("matches-list");
 
     const indexed = archive.map((m, idx) => ({ m, idx }));
     const filtered = indexed.filter(({ m }) => {
-      const away = (m.awayName || 'AVVERSARI').toLowerCase();
-      const date = (m.matchDate || '').toLowerCase();
-      const comp = (m.competition || '').toLowerCase();
+      const away = (m.awayName || "AVVERSARI").toLowerCase();
+      const date = (m.matchDate || "").toLowerCase();
+      const comp = (m.competition || "").toLowerCase();
       const matchesText = !query || away.includes(query) || date.includes(query) || comp.includes(query);
 
       const hs = Number(m.homeScore || 0);
       const as = Number(m.awayScore || 0);
-      const matchesRes = resFilter === 'ALL' || (resFilter === 'W' && hs > as) || (resFilter === 'L' && hs < as);
-      const matchesVenue = venueFilter === 'ALL' || (m.venue || 'Casa') === venueFilter;
+      const matchesRes = resFilter === "ALL" || (resFilter === "W" && hs > as) || (resFilter === "L" && hs < as);
+      const matchesVenue = venueFilter === "ALL" || (m.venue || "Casa") === venueFilter;
 
       return matchesText && matchesRes && matchesVenue;
     }).reverse();
 
     if (filtered.length === 0) {
-      container.innerHTML = `
-        <div class="empty-state">
-          <h3>Nessuna partita trovata</h3>
-          <p>${archive.length === 0
-            ? "Non hai ancora salvato nessuna gara in archivio. Avvia una partita dalla Home o salva quella attualmente in corso nella Dashboard."
-            : "Nessuna gara corrisponde ai filtri di ricerca impostati."}</p>
-          <a href="index.html" class="btn primary">🏀 Configura Nuova Partita</a>
-        </div>
-      `;
+      const msg = archive.length === 0
+        ? "Non hai ancora salvato nessuna gara in archivio. Avvia una partita dalla Home o salva quella attualmente in corso nella Dashboard."
+        : "Nessuna gara corrisponde ai filtri di ricerca impostati.";
+
+      container.innerHTML =
+        '<div class="empty-state">' +
+        "<h3>Nessuna partita trovata</h3>" +
+        "<p>" + msg + "</p>" +
+        '<a href="index.html" class="btn primary">🏀 Configura Nuova Partita</a>' +
+        "</div>";
       return;
     }
 
@@ -757,40 +831,39 @@ min-height: 65px !important;
       else if (hs < as) outcomeBadge = '<span class="badge badge-loss">Sconfitta</span>';
 
       const players = Array.isArray(m.players) ? m.players : [];
-      const totReb = players.reduce((acc, p) => acc + (p.stats?.oreb || 0) + (p.stats?.dreb || 0), 0);
-      const totAst = players.reduce((acc, p) => acc + (p.stats?.ast || 0), 0);
+      const totReb = players.reduce((acc, p) => acc + ((p.stats && p.stats.oreb) || 0) + ((p.stats && p.stats.dreb) || 0), 0);
+      const totAst = players.reduce((acc, p) => acc + ((p.stats && p.stats.ast) || 0), 0);
       const totVal = players.reduce((acc, p) => acc + calcVAL(p.stats || {}), 0);
 
-      return `
-        <div class="match-card">
-          <div class="match-main">
-            <div class="match-meta">
-              ${outcomeBadge}
-              <span class="badge badge-venue">${m.venue || 'Casa'}</span>
-              <span>📅 ${m.matchDate || 'Data N/D'}</span>
-              ${m.competition ? `<span>· ${m.competition}</span>` : ''}
-            </div>
-            <div class="match-scoreline">
-              <span>Gattamelata Padova</span>
-              <span class="score-box">${hs} - ${as}</span>
-              <span>${m.awayName || 'AVVERSARI'}</span>
-            </div>
-            <div class="match-quick-stats">
-              <span>🏀 Rimbalzi: <strong>${totReb}</strong></span>
-              <span>🎯 Assist: <strong>${totAst}</strong></span>
-              <span>⭐ VAL Squadra: <strong>${totVal}</strong></span>
-            </div>
-          </div>
-
-          <div class="match-actions">
-            <button class="btn primary sm" onclick="openBoxscore(${idx})">📋 Tabellino</button>
-            <button class="btn sm" onclick="exportMatchCSV(${idx})">CSV</button>
-            <button class="btn sm" onclick="loadMatchToDashboard(${idx})" title="Riapri questa partita nella dashboard">▶ Riapri</button>
-            <button class="btn danger sm" onclick="deleteMatch(${idx})" title="Elimina partita">🗑️</button>
-          </div>
-        </div>
-      `;
-    }).join('');
+      return (
+        '<div class="match-card">' +
+        '<div class="match-main">' +
+        '<div class="match-meta">' +
+        outcomeBadge +
+        '<span class="badge badge-venue">' + escapeHTML(m.venue || "Casa") + "</span>" +
+        "<span>📅 " + escapeHTML(m.matchDate || "Data N/D") + "</span>" +
+        (m.competition ? "<span>· " + escapeHTML(m.competition) + "</span>" : "") +
+        "</div>" +
+        '<div class="match-scoreline">' +
+        "<span>Gattamelata Padova</span>" +
+        '<span class="score-box">' + hs + " - " + as + "</span>" +
+        "<span>" + escapeHTML(m.awayName || "AVVERSARI") + "</span>" +
+        "</div>" +
+        '<div class="match-quick-stats">' +
+        "<span>🏀 Rimbalzi: <strong>" + totReb + "</strong></span>" +
+        "<span>🎯 Assist: <strong>" + totAst + "</strong></span>" +
+        "<span>⭐ VAL Squadra: <strong>" + totVal + "</strong></span>" +
+        "</div>" +
+        "</div>" +
+        '<div class="match-actions">' +
+        '<button class="btn primary sm" onclick="openBoxscore(' + idx + ')">📋 Tabellino</button>' +
+        '<button class="btn sm" onclick="exportMatchCSV(' + idx + ')">CSV</button>' +
+        '<button class="btn sm" onclick="loadMatchToDashboard(' + idx + ')" title="Riapri questa partita nella dashboard">▶ Riapri</button>' +
+        '<button class="btn danger sm" onclick="deleteMatch(' + idx + ')" title="Elimina partita">🗑️</button>' +
+        "</div>" +
+        "</div>"
+      );
+    }).join("");
   }
 
   function openBoxscore(idx) {
@@ -798,10 +871,10 @@ min-height: 65px !important;
     const m = archive[idx];
     if (!m) return;
 
-    document.getElementById('modal-match-title').textContent =
-      `Gattamelata Padova ${m.homeScore} - ${m.awayScore} ${m.awayName || 'AVVERSARI'}`;
-    document.getElementById('modal-match-sub').textContent =
-      `${m.matchDate || ''} · ${m.venue || 'Casa'} ${m.competition ? '· ' + m.competition : ''}`;
+    document.getElementById("modal-match-title").textContent =
+      "Gattamelata Padova " + m.homeScore + " - " + m.awayScore + " " + (m.awayName || "AVVERSARI");
+    document.getElementById("modal-match-sub").textContent =
+      (m.matchDate || "") + " · " + (m.venue || "Casa") + (m.competition ? " · " + m.competition : "");
 
     const players = Array.isArray(m.players) ? m.players : [];
     let tot = { sec: 0, pts: 0, m2: 0, a2: 0, m3: 0, a3: 0, m1: 0, a1: 0, oreb: 0, dreb: 0, ast: 0, stl: 0, tov: 0, blk: 0, pf: 0, fd: 0, val: 0 };
@@ -821,108 +894,87 @@ min-height: 65px !important;
       tot.pf += (s.pf || 0); tot.fd += (s.fd || 0);
       tot.val += val;
 
-      return `
-        <tr>
-          <td><strong>#${p.num}</strong> ${p.name}</td>
-          <td>${formatMin(s.sec)}</td>
-          <td><strong>${s.pts || 0}</strong></td>
-          <td>${s.m2 || 0}/${s.a2 || 0} (${pct(s.m2, s.a2)})</td>
-          <td>${s.m3 || 0}/${s.a3 || 0} (${pct(s.m3, s.a3)})</td>
-          <td>${s.m1 || 0}/${s.a1 || 0} (${pct(s.m1, s.a1)})</td>
-          <td>${s.oreb || 0}</td>
-          <td>${s.dreb || 0}</td>
-          <td><strong>${reb}</strong></td>
-          <td>${s.ast || 0}</td>
-          <td>${s.stl || 0}</td>
-          <td>${s.tov || 0}</td>
-          <td>${s.blk || 0}</td>
-          <td>${s.pf || 0}</td>
-          <td>${s.fd || 0}</td>
-          <td><strong>${val}</strong></td>
-        </tr>
-      `;
-    }).join('');
+      return (
+        "<tr>" +
+        "<td><strong>#" + p.num + "</strong> " + escapeHTML(p.name) + "</td>" +
+        "<td>" + formatMin(s.sec) + "</td>" +
+        "<td><strong>" + (s.pts || 0) + "</strong></td>" +
+        "<td>" + (s.m2 || 0) + "/" + (s.a2 || 0) + " (" + pct(s.m2, s.a2) + ")</td>" +
+        "<td>" + (s.m3 || 0) + "/" + (s.a3 || 0) + " (" + pct(s.m3, s.a3) + ")</td>" +
+        "<td>" + (s.m1 || 0) + "/" + (s.a1 || 0) + " (" + pct(s.m1, s.a1) + ")</td>" +
+        "<td>" + (s.oreb || 0) + "</td>" +
+        "<td>" + (s.dreb || 0) + "</td>" +
+        "<td><strong>" + reb + "</strong></td>" +
+        "<td>" + (s.ast || 0) + "</td>" +
+        "<td>" + (s.stl || 0) + "</td>" +
+        "<td>" + (s.tov || 0) + "</td>" +
+        "<td>" + (s.blk || 0) + "</td>" +
+        "<td>" + (s.pf || 0) + "</td>" +
+        "<td>" + (s.fd || 0) + "</td>" +
+        "<td><strong>" + val + "</strong></td>" +
+        "</tr>"
+      );
+    }).join("");
 
     const totReb = tot.oreb + tot.dreb;
-    document.getElementById('modal-body-content').innerHTML = `
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Giocatore</th>
-              <th>MIN</th>
-              <th>PTS</th>
-              <th>2PT</th>
-              <th>3PT</th>
-              <th>TL</th>
-              <th>RO</th>
-              <th>RD</th>
-              <th>RT</th>
-              <th>AST</th>
-              <th>PR</th>
-              <th>PP</th>
-              <th>STP</th>
-              <th>FF</th>
-              <th>FS</th>
-              <th>VAL</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${rows}
-            <tr class="total-row">
-              <td>TOTALE SQUADRA</td>
-              <td>${formatMin(tot.sec)}</td>
-              <td>${tot.pts}</td>
-              <td>${tot.m2}/${tot.a2} (${pct(tot.m2, tot.a2)})</td>
-              <td>${tot.m3}/${tot.a3} (${pct(tot.m3, tot.a3)})</td>
-              <td>${tot.m1}/${tot.a1} (${pct(tot.m1, tot.a1)})</td>
-              <td>${tot.oreb}</td>
-              <td>${tot.dreb}</td>
-              <td>${totReb}</td>
-              <td>${tot.ast}</td>
-              <td>${tot.stl}</td>
-              <td>${tot.tov}</td>
-              <td>${tot.blk}</td>
-              <td>${tot.pf}</td>
-              <td>${tot.fd}</td>
-              <td>${tot.val}</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    `;
+    document.getElementById("modal-body-content").innerHTML =
+      '<div class="table-wrap">' +
+      "<table>" +
+      "<thead><tr>" +
+      "<th>Giocatore</th><th>MIN</th><th>PTS</th><th>2PT</th><th>3PT</th><th>TL</th>" +
+      "<th>RO</th><th>RD</th><th>RT</th><th>AST</th><th>PR</th><th>PP</th><th>STP</th><th>FF</th><th>FS</th><th>VAL</th>" +
+      "</tr></thead>" +
+      "<tbody>" +
+      rows +
+      '<tr class="total-row">' +
+      "<td>TOTALE SQUADRA</td>" +
+      "<td>" + formatMin(tot.sec) + "</td>" +
+      "<td>" + tot.pts + "</td>" +
+      "<td>" + tot.m2 + "/" + tot.a2 + " (" + pct(tot.m2, tot.a2) + ")</td>" +
+      "<td>" + tot.m3 + "/" + tot.a3 + " (" + pct(tot.m3, tot.a3) + ")</td>" +
+      "<td>" + tot.m1 + "/" + tot.a1 + " (" + pct(tot.m1, tot.a1) + ")</td>" +
+      "<td>" + tot.oreb + "</td>" +
+      "<td>" + tot.dreb + "</td>" +
+      "<td>" + totReb + "</td>" +
+      "<td>" + tot.ast + "</td>" +
+      "<td>" + tot.stl + "</td>" +
+      "<td>" + tot.tov + "</td>" +
+      "<td>" + tot.blk + "</td>" +
+      "<td>" + tot.pf + "</td>" +
+      "<td>" + tot.fd + "</td>" +
+      "<td>" + tot.val + "</td>" +
+      "</tr>" +
+      "</tbody></table></div>";
 
-    document.getElementById('modal-footer-actions').innerHTML = `
-      <button class="btn" onclick="exportMatchCSV(${idx})">📄 Esporta CSV</button>
-      <button class="btn primary" onclick="loadMatchToDashboard(${idx})">▶ Apri in Dashboard</button>
-    `;
+    document.getElementById("modal-footer-actions").innerHTML =
+      '<button class="btn" onclick="exportMatchCSV(' + idx + ')">📄 Esporta CSV</button>' +
+      '<button class="btn primary" onclick="loadMatchToDashboard(' + idx + ')">▶ Apri in Dashboard</button>';
 
-    document.getElementById('boxscore-modal').classList.add('open');
+    document.getElementById("boxscore-modal").classList.add("open");
   }
 
   function closeModal() {
-    document.getElementById('boxscore-modal').classList.remove('open');
+    document.getElementById("boxscore-modal").classList.remove("open");
   }
 
   function closeModalOnBackdrop(e) {
-    if (e.target.id === 'boxscore-modal') closeModal();
+    if (e.target.id === "boxscore-modal") closeModal();
   }
 
-  function saveCurrentMatchToArchive() {
+  async function saveCurrentMatchToArchive() {
     const current = JSON.parse(localStorage.getItem(STORAGE_KEY));
     if (!current) {
       alert("Nessuna partita attiva trovata nella memoria della dashboard.");
       return;
     }
-    const archive = getArchive();
-    const snapshot = {
-      ...current,
-      archivedAt: new Date().toISOString()
-    };
-    archive.push(snapshot);
-    setArchive(archive);
-    renderMatches();
-    alert("Partita salvata nell'archivio!");
+
+    try {
+      await pushMatchToCloud(current);
+      await loadArchiveFromCloud();
+      alert("Partita salvata nell'archivio cloud! Ora è visibile su tutti i dispositivi.");
+    } catch (e) {
+      alert("Errore durante il salvataggio su Firebase: " + e.message);
+    }
   }
 
   function loadMatchToDashboard(idx) {
@@ -932,52 +984,61 @@ min-height: 65px !important;
     const ok = confirm("Vuoi caricare questa partita nella Dashboard Live? Eventuali dati non salvati della partita attuale verranno sovrascritti.");
     if (!ok) return;
     localStorage.setItem(STORAGE_KEY, JSON.stringify(m));
-    window.location.href = 'dashboard.html';
+    window.location.href = "dashboard.html";
   }
 
-  function deleteMatch(idx) {
+  async function deleteMatch(idx) {
     const archive = getArchive();
-    if (!archive[idx]) return;
-    const ok = confirm(`Eliminare definitivamente la partita contro ${archive[idx].awayName || 'AVVERSARI'}?`);
+    const m = archive[idx];
+    if (!m) return;
+    const ok = confirm("Eliminare definitivamente la partita contro " + (m.awayName || "AVVERSARI") + " per tutti i dispositivi?");
     if (!ok) return;
-    archive.splice(idx, 1);
-    setArchive(archive);
-    renderMatches();
+
+    try {
+      if (m.firebaseKey) {
+        await fetch("https://" + DB_HOST + "/partite/" + m.firebaseKey + ".json", {
+          method: "DELETE"
+        });
+      }
+      await loadArchiveFromCloud();
+    } catch (e) {
+      alert("Errore durante l'eliminazione dal cloud: " + e.message);
+    }
   }
 
   function exportMatchCSV(idx) {
     const archive = getArchive();
     const m = archive[idx];
     if (!m) return;
-    const headers = ['Numero','Giocatore','Ruolo','Minuti','PTS','2PM','2PA','3PM','3PA','FTM','FTA','OREB','DREB','REB','AST','STL','TOV','BLK','PF','FD','VAL'];
-    const lines = [headers.join(';')];
+    const headers = ["Numero", "Giocatore", "Ruolo", "Minuti", "PTS", "2PM", "2PA", "3PM", "3PA", "FTM", "FTA", "OREB", "DREB", "REB", "AST", "STL", "TOV", "BLK", "PF", "FD", "VAL"];
+    const lines = [headers.join(";")];
     (m.players || []).forEach(p => {
       const s = p.stats || {};
       const reb = (s.oreb || 0) + (s.dreb || 0);
       const val = calcVAL(s);
       lines.push([
-        p.num, `"${p.name}"`, p.role || '', formatMin(s.sec),
+        p.num, '"' + p.name + '"', p.role || "", formatMin(s.sec),
         s.pts || 0, s.m2 || 0, s.a2 || 0, s.m3 || 0, s.a3 || 0, s.m1 || 0, s.a1 || 0,
         s.oreb || 0, s.dreb || 0, reb, s.ast || 0, s.stl || 0, s.tov || 0, s.blk || 0, s.pf || 0, s.fd || 0, val
-      ].join(';'));
+      ].join(";"));
     });
 
-    const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
+    const a = document.createElement("a");
     a.href = url;
-    a.download = `Gattamelata_vs_${(m.awayName || 'Avversari').replace(/\s+/g, '_')}_{m.matchDate || 'gara'}.csv`;
+    a.download = "Gattamelata_vs_" + (m.awayName || "Avversari").replace(/\s+/g, "_") + "_" + (m.matchDate || "gara") + ".csv";
     a.click();
     URL.revokeObjectURL(url);
   }
 
   function exportAllJSON() {
     const archive = getArchive();
-    const blob = new Blob([JSON.stringify(archive, null, 2)], { type: 'application/json' });
+    const blob = new Blob([JSON.stringify(archive, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
+    const a = document.createElement("a");
     a.href = url;
-    a.download = `FRANCOSTATS_Archivio_${new Date().toISOString().split('T')[0]}.json`;
+    a.download = "FRANCOSTATS_Archivio_" + new Date().toISOString().split("T")[0] + ".json";
     a.click();
     URL.revokeObjectURL(url);
   }
@@ -986,29 +1047,29 @@ min-height: 65px !important;
     const file = event.target.files[0];
     if (!file) return;
     const reader = new FileReader();
-    reader.onload = function(e) {
+    reader.onload = async function(e) {
       try {
         const data = JSON.parse(e.target.result);
-        const current = getArchive();
-        if (Array.isArray(data)) {
-          setArchive([...current, ...data]);
-        } else if (data && typeof data === 'object' && Array.isArray(data.players)) {
-          setArchive([...current, data]);
-        } else {
+        const list = Array.isArray(data) ? data : (data && Array.isArray(data.players) ? [data] : null);
+        if (!list) {
           alert("Formato JSON non valido.");
           return;
         }
-        renderMatches();
-        alert("Importazione completata!");
+        for (const item of list) {
+          await pushMatchToCloud(item);
+        }
+        await loadArchiveFromCloud();
+        alert("Importazione sul cloud completata!");
       } catch (err) {
         alert("Errore nella lettura del file JSON.");
       }
     };
     reader.readAsText(file);
-    event.target.value = '';
+    event.target.value = "";
   }
 
-  renderMatches();
+  loadArchiveFromCloud();
+
 </script>
 </body>
 </html>
