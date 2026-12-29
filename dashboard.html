@@ -666,7 +666,6 @@ order: -1;
       <button onclick="addAwayScore(1)">+1</button>
       <button onclick="addAwayScore(2)">+2</button>
       <button onclick="addAwayScore(3)">+3</button>
-      <button onclick="addAwayScore(-1)">-1</button>
     </div>
 
     <div class="timeout-box">
@@ -724,7 +723,6 @@ order: -1;
         <button class="cf-btn" onclick="setCourtFilter('4° Quarto')">4°</button>
       </div>
 
-      <button onclick="clearShots()">Pulisci tutto</button>
     </div>
 
     <div class="court-summary" id="court-summary"></div>
@@ -780,7 +778,7 @@ order: -1;
         <span class="card-title">Cronologia Live</span>
         <div style="display:flex;gap:6px">
           <button class="danger" id="delete-selected-log-btn" style="display:none" onclick="deleteSelectedLog()">✕ Elimina selezionata</button>
-          <button onclick="clearLogs()">Svuota</button>
+        
         </div>
       </div>
       <div class="log-list" id="live-log">
