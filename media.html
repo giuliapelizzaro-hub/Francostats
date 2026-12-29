@@ -393,32 +393,36 @@
   <section class="video-grid" id="video-grid"></section>
 </main>
 
-  <script>
+ <script>
   if (localStorage.getItem("francostats_auth_ok") !== "true") {
     window.location.replace("login.html");
   }
 
-  const MEDIA_KEY = 'francostats_videos_v1';
+  const DB_URL = "https://firebasedatabase.app";
   let currentFilter = 'ALL';
+  let allSavedMedia = [];
 
-  // QUI INSERISCI I LINK FISSI VISIBILI A TUTTA LA SQUADRA SU GITHUB:
-  const DEFAULT_MEDIA = [
-    // Esempi (togli // per attivarli):
-    // { id: 1, type: "video", title: "Playlist Partite 2026", url: "https://youtube.com", date: "2026-12-29", fixed: true },
-    // { id: 2, type: "video", title: "Gattamelata Padova vs Avversari", url: "https://youtube.com", date: "2026-12-29", fixed: true },
-    // { id: 3, type: "album", title: "Album Foto Torneo", url: "https://goo.gl...", date: "2026-12-29", fixed: true }
-  ];
+  // Carica i link salvati dal cloud per tutta la squadra
+  async function loadMediaFromCloud() {
+    const grid = document.getElementById('video-grid');
+    grid.innerHTML = `<div style="grid-column: 1 / -1; text-align: center; padding: 30px; color: var(--text-muted);">Caricamento contenuti in corso...</div>`;
 
-  function getSavedMedia() {
     try {
-      return JSON.parse(localStorage.getItem(MEDIA_KEY)) || [];
+      const res = await fetch(`${DB_URL}.json`);
+      const data = await res.json();
+      
+      if (data) {
+        allSavedMedia = Object.keys(data).map(key => ({
+          firebaseKey: key,
+          ...data[key]
+        })).sort((a, b) => (b.id || 0) - (a.id || 0));
+      } else {
+        allSavedMedia = [];
+      }
+      renderMedia();
     } catch (e) {
-      return [];
+      grid.innerHTML = `<div style="grid-column: 1 / -1; text-align: center; padding: 30px; color: #ff4d6d;">Errore di connessione al database. Riprova tra poco.</div>`;
     }
-  }
-
-  function saveMedia(list) {
-    localStorage.setItem(MEDIA_KEY, JSON.stringify(list));
   }
 
   function setMediaFilter(filter, btnEl) {
@@ -428,10 +432,10 @@
     renderMedia();
   }
 
-  function addMedia() {
+  async function addMedia() {
     const type = document.getElementById('media-type').value;
     const title = document.getElementById('vid-title').value.trim();
-    const url = document.getElementById('vid-url').value.trim();
+    let url = document.getElementById('vid-url').value.trim();
     const date = document.getElementById('vid-date').value || new Date().toISOString().split('T')[0];
 
     if (!title || !url) {
@@ -439,26 +443,44 @@
       return;
     }
 
-    const current = getSavedMedia();
-    current.unshift({
+    // Aggiunge https:// in automatico se manca
+    if (!/^https?:\/\//i.test(url)) {
+      url = 'https://' + url;
+    }
+
+    const newItem = {
       id: Date.now(),
       type,
       title,
       url,
       date
-    });
+    };
 
-    saveMedia(current);
-    document.getElementById('vid-title').value = '';
-    document.getElementById('vid-url').value = '';
-    renderMedia();
+    try {
+      await fetch(`${DB_URL}.json`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(newItem)
+      });
+
+      document.getElementById('vid-title').value = '';
+      document.getElementById('vid-url').value = '';
+      await loadMediaFromCloud();
+    } catch (e) {
+      alert('Errore durante il salvataggio nel cloud.');
+    }
   }
 
-  function deleteMedia(id) {
-    if (!confirm('Vuoi rimuovere questo elemento dalla gallery?')) return;
-    const updated = getSavedMedia().filter(v => v.id !== id);
-    saveMedia(updated);
-    renderMedia();
+  async function deleteMedia(firebaseKey) {
+    if (!confirm('Vuoi rimuovere questo elemento per tutta la squadra?')) return;
+    try {
+      await fetch(`${DB_URL}/${firebaseKey}.json`, {
+        method: 'DELETE'
+      });
+      await loadMediaFromCloud();
+    } catch (e) {
+      alert('Errore durante la rimozione.');
+    }
   }
 
   function escapeHTML(str) {
@@ -473,15 +495,15 @@
 
   function renderMedia() {
     const grid = document.getElementById('video-grid');
-    let allMedia = [...getSavedMedia(), ...DEFAULT_MEDIA];
+    let filtered = [...allSavedMedia];
 
     if (currentFilter === 'video') {
-      allMedia = allMedia.filter(m => (m.type || 'video') === 'video');
+      filtered = filtered.filter(m => (m.type || 'video') === 'video');
     } else if (currentFilter === 'photo_all') {
-      allMedia = allMedia.filter(m => m.type === 'album' || m.type === 'photo');
+      filtered = filtered.filter(m => m.type === 'album' || m.type === 'photo');
     }
 
-    if (allMedia.length === 0) {
+    if (filtered.length === 0) {
       grid.innerHTML = `
         <div style="grid-column: 1 / -1; text-align: center; padding: 44px 20px; background: var(--surface); border: 1px dashed var(--border-pink); border-radius: 16px; color: var(--text-muted);">
           <div style="font-size: 32px; margin-bottom: 8px;">🔗</div>
@@ -492,10 +514,11 @@
       return;
     }
 
-    grid.innerHTML = allMedia.map(item => {
+    grid.innerHTML = filtered.map(item => {
       const type = item.type || 'video';
       const safeTitle = escapeHTML(item.title);
       const safeDate = escapeHTML(item.date);
+      const cleanUrl = item.url.startsWith('http') ? item.url : `https://${item.url}`;
       
       let icon = '🎥';
       let badgeLabel = '🎥 VIDEO / PLAYLIST';
@@ -511,7 +534,7 @@
         <div class="video-card">
           <div class="album-box">
             <div style="font-size: 40px;">${icon}</div>
-            <a href="${item.url}" target="_blank" rel="noopener" class="btn primary">${btnText}</a>
+            <a href="${cleanUrl}" target="_blank" rel="noopener" class="btn primary">${btnText}</a>
           </div>
           <div class="video-info">
             <div>
@@ -519,8 +542,8 @@
               <div class="video-title">${safeTitle}</div>
             </div>
             <div class="video-actions">
-              <a href="${item.url}" target="_blank" rel="noopener" class="btn" style="padding: 6px 10px; font-size: 12px;" title="Apri link">↗ Apri</a>
-              ${item.fixed ? '' : `<button class="danger" onclick="deleteMedia(${item.id})" title="Elimina">✕</button>`}
+              <a href="${cleanUrl}" target="_blank" rel="noopener" class="btn" style="padding: 6px 10px; font-size: 12px;" title="Apri link">↗ Apri</a>
+              <button class="danger" onclick="deleteMedia('${item.firebaseKey}')" title="Elimina">✕</button>
             </div>
           </div>
         </div>
@@ -529,7 +552,8 @@
   }
 
   document.getElementById('vid-date').valueAsDate = new Date();
-  renderMedia();
+  loadMediaFromCloud();
 </script>
+
 </body>
 </html>
