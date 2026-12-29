@@ -401,18 +401,37 @@
   const MEDIA_KEY = 'francostats_videos_v1';
   let currentFilter = 'ALL';
 
-  // QUI PUOI INSERIRE VIDEO O ALBUM FISSI VISIBILI A TUTTA LA SQUADRA SU GITHUB:
+  // QUI PUOI INSERIRE VIDEO, PLAYLIST O ALBUM FISSI VISIBILI A TUTTA LA SQUADRA SU GITHUB:
   const DEFAULT_MEDIA = [
     // Esempi (togli // per attivarli):
     // { id: 1, type: "video", title: "Gattamelata Padova vs Avversari - Partita Completa", url: "https://youtube.com", date: "2026-03-15", fixed: true },
-    // { id: 2, type: "album", title: "Album Foto Torneo", url: "https://goo.gl", date: "2026-03-15", fixed: true }
+    // { id: 2, type: "video", title: "Playlist Torneo 2026", url: "https://youtube.com", date: "2026-03-15", fixed: true },
+    // { id: 3, type: "album", title: "Album Foto Torneo", url: "https://goo.gl", date: "2026-03-15", fixed: true }
   ];
 
-  function extractYouTubeId(url) {
+  function extractYouTubeEmbed(url) {
     if (!url) return null;
-    const regExp = /(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?|live|shorts)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/;
-    const match = url.match(regExp);
-    return match ? match[1] : null;
+
+    // 1. Controlla se il link contiene una playlist (?list= o &list=)
+    const playlistMatch = url.match(/[?&]list=([^#\&\?]+)/);
+    if (playlistMatch && playlistMatch[1]) {
+      return {
+        isPlaylist: true,
+        embedUrl: `https://youtube.com${playlistMatch[1]}`
+      };
+    }
+
+    // 2. Altrimenti controlla se è un video singolo
+    const videoRegExp = /(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?|live|shorts)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/;
+    const videoMatch = url.match(videoRegExp);
+    if (videoMatch && videoMatch[1]) {
+      return {
+        isPlaylist: false,
+        embedUrl: `https://youtube.com${videoMatch[1]}`
+      };
+    }
+
+    return null;
   }
 
   function getSavedMedia() {
@@ -445,11 +464,11 @@
       return;
     }
 
-    let ytId = null;
+    let ytData = null;
     if (type === 'video') {
-      ytId = extractYouTubeId(url);
-      if (!ytId) {
-        alert("Link YouTube non valido. Assicurati di copiare l'indirizzo completo del video.");
+      ytData = extractYouTubeEmbed(url);
+      if (!ytData) {
+        alert("Link YouTube non valido. Assicurati di copiare l'indirizzo completo del video o della playlist.");
         return;
       }
     }
@@ -460,7 +479,8 @@
       type,
       title,
       url,
-      ytId,
+      ytEmbed: ytData ? ytData.embedUrl : null,
+      isPlaylist: ytData ? ytData.isPlaylist : false,
       date
     });
 
@@ -483,7 +503,7 @@
       '<': '&lt;',
       '>': '&gt;',
       '"': '&quot;',
-      "'": '&#39;'
+      "'": '''
     })[c]);
   }
 
@@ -502,7 +522,7 @@
         <div style="grid-column: 1 / -1; text-align: center; padding: 44px 20px; background: var(--surface); border: 1px dashed var(--border-pink); border-radius: 16px; color: var(--text-muted);">
           <div style="font-size: 32px; margin-bottom: 8px;">🎬</div>
           <div style="font-weight: 800; color: var(--text); margin-bottom: 4px;">Nessun contenuto trovato</div>
-          <div style="font-size: 13px;">Incolla qui sopra un link di YouTube o di un album Google Foto / iCloud per aggiungerlo alla gallery.</div>
+          <div style="font-size: 13px;">Incolla qui sopra un link di YouTube (video o playlist) o di un album Google Foto / iCloud per aggiungerlo alla gallery.</div>
         </div>
       `;
       return;
@@ -516,11 +536,18 @@
       let badgeLabel = '🎥 VIDEO';
 
       if (type === 'video') {
-        const ytId = item.ytId || extractYouTubeId(item.url);
+        const ytData = extractYouTubeEmbed(item.url);
+        const embedSrc = item.ytEmbed || (ytData ? ytData.embedUrl : `https://youtube.com{item.ytId}`);
+        const isPlaylist = item.isPlaylist || (ytData && ytData.isPlaylist);
+
+        if (isPlaylist) {
+          badgeLabel = '📑 PLAYLIST';
+        }
+
         mediaPreview = `
           <div class="video-frame-wrap">
             <iframe
-              src="https://youtube.com{ytId}"
+              src="${embedSrc}"
               title="${safeTitle}"
               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
               allowfullscreen>
