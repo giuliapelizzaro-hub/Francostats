@@ -401,38 +401,13 @@
   const MEDIA_KEY = 'francostats_videos_v1';
   let currentFilter = 'ALL';
 
-  // QUI PUOI INSERIRE VIDEO, PLAYLIST O ALBUM FISSI VISIBILI A TUTTA LA SQUADRA SU GITHUB:
+  // QUI INSERISCI I LINK FISSI VISIBILI A TUTTA LA SQUADRA SU GITHUB:
   const DEFAULT_MEDIA = [
     // Esempi (togli // per attivarli):
-    // { id: 1, type: "video", title: "Gattamelata Padova vs Avversari - Partita Completa", url: "https://youtube.com", date: "2026-03-15", fixed: true },
-    // { id: 2, type: "video", title: "Playlist Torneo 2026", url: "https://youtube.com", date: "2026-03-15", fixed: true },
-    // { id: 3, type: "album", title: "Album Foto Torneo", url: "https://goo.gl", date: "2026-03-15", fixed: true }
+    // { id: 1, type: "video", title: "Playlist Partite 2026", url: "https://youtube.com", date: "2026-12-29", fixed: true },
+    // { id: 2, type: "video", title: "Gattamelata Padova vs Avversari", url: "https://youtube.com", date: "2026-12-29", fixed: true },
+    // { id: 3, type: "album", title: "Album Foto Torneo", url: "https://goo.gl...", date: "2026-12-29", fixed: true }
   ];
-
-  function extractYouTubeEmbed(url) {
-    if (!url) return null;
-
-    // 1. Controlla se il link contiene una playlist (?list= o &list=)
-    const playlistMatch = url.match(/[?&]list=([^#\&\?]+)/);
-    if (playlistMatch && playlistMatch[1]) {
-      return {
-        isPlaylist: true,
-        embedUrl: `https://youtube.com${playlistMatch[1]}`
-      };
-    }
-
-    // 2. Altrimenti controlla se è un video singolo
-    const videoRegExp = /(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?|live|shorts)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/;
-    const videoMatch = url.match(videoRegExp);
-    if (videoMatch && videoMatch[1]) {
-      return {
-        isPlaylist: false,
-        embedUrl: `https://youtube.com${videoMatch[1]}`
-      };
-    }
-
-    return null;
-  }
 
   function getSavedMedia() {
     try {
@@ -464,23 +439,12 @@
       return;
     }
 
-    let ytData = null;
-    if (type === 'video') {
-      ytData = extractYouTubeEmbed(url);
-      if (!ytData) {
-        alert("Link YouTube non valido. Assicurati di copiare l'indirizzo completo del video o della playlist.");
-        return;
-      }
-    }
-
     const current = getSavedMedia();
     current.unshift({
       id: Date.now(),
       type,
       title,
       url,
-      ytEmbed: ytData ? ytData.embedUrl : null,
-      isPlaylist: ytData ? ytData.isPlaylist : false,
       date
     });
 
@@ -503,7 +467,7 @@
       '<': '&lt;',
       '>': '&gt;',
       '"': '&quot;',
-      "'": '''
+      "'": '&#39;'
     })[c]);
   }
 
@@ -520,9 +484,9 @@
     if (allMedia.length === 0) {
       grid.innerHTML = `
         <div style="grid-column: 1 / -1; text-align: center; padding: 44px 20px; background: var(--surface); border: 1px dashed var(--border-pink); border-radius: 16px; color: var(--text-muted);">
-          <div style="font-size: 32px; margin-bottom: 8px;">🎬</div>
-          <div style="font-weight: 800; color: var(--text); margin-bottom: 4px;">Nessun contenuto trovato</div>
-          <div style="font-size: 13px;">Incolla qui sopra un link di YouTube (video o playlist) o di un album Google Foto / iCloud per aggiungerlo alla gallery.</div>
+          <div style="font-size: 32px; margin-bottom: 8px;">🔗</div>
+          <div style="font-weight: 800; color: var(--text); margin-bottom: 4px;">Nessun link trovato</div>
+          <div style="font-size: 13px;">Aggiungi un link a un video, una playlist YouTube o un album foto.</div>
         </div>
       `;
       return;
@@ -532,55 +496,30 @@
       const type = item.type || 'video';
       const safeTitle = escapeHTML(item.title);
       const safeDate = escapeHTML(item.date);
-      let mediaPreview = '';
-      let badgeLabel = '🎥 VIDEO';
+      
+      let icon = '🎥';
+      let badgeLabel = '🎥 VIDEO / PLAYLIST';
+      let btnText = 'Guarda su YouTube ↗';
 
-      if (type === 'video') {
-        const ytData = extractYouTubeEmbed(item.url);
-        const embedSrc = item.ytEmbed || (ytData ? ytData.embedUrl : `https://youtube.com{item.ytId}`);
-        const isPlaylist = item.isPlaylist || (ytData && ytData.isPlaylist);
-
-        if (isPlaylist) {
-          badgeLabel = '📑 PLAYLIST';
-        }
-
-        mediaPreview = `
-          <div class="video-frame-wrap">
-            <iframe
-              src="${embedSrc}"
-              title="${safeTitle}"
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-              allowfullscreen>
-            </iframe>
-          </div>
-        `;
-      } else if (type === 'photo') {
-        badgeLabel = '🖼️ FOTO';
-        mediaPreview = `
-          <div class="video-frame-wrap" style="background: #121217;">
-            <img src="${item.url}" alt="${safeTitle}" onerror="this.style.display='none'">
-          </div>
-        `;
-      } else {
-        badgeLabel = '📸 ALBUM FOTO';
-        mediaPreview = `
-          <div class="album-box">
-            <div style="font-size: 40px;">📸</div>
-            <a href="${item.url}" target="_blank" rel="noopener" class="btn primary">Apri Galleria Foto ↗</a>
-          </div>
-        `;
+      if (type === 'album' || type === 'photo') {
+        icon = '📸';
+        badgeLabel = '📸 FOTO / ALBUM';
+        btnText = 'Apri Galleria ↗';
       }
 
       return `
         <div class="video-card">
-          ${mediaPreview}
+          <div class="album-box">
+            <div style="font-size: 40px;">${icon}</div>
+            <a href="${item.url}" target="_blank" rel="noopener" class="btn primary">${btnText}</a>
+          </div>
           <div class="video-info">
             <div>
               <div class="video-date">📅 ${safeDate} · ${badgeLabel}</div>
               <div class="video-title">${safeTitle}</div>
             </div>
             <div class="video-actions">
-              <a href="${item.url}" target="_blank" rel="noopener" class="btn" style="padding: 6px 10px; font-size: 12px;" title="Apri link originale">↗ Apri</a>
+              <a href="${item.url}" target="_blank" rel="noopener" class="btn" style="padding: 6px 10px; font-size: 12px;" title="Apri link">↗ Apri</a>
               ${item.fixed ? '' : `<button class="danger" onclick="deleteMedia(${item.id})" title="Elimina">✕</button>`}
             </div>
           </div>
