@@ -268,7 +268,7 @@
   .video-frame-wrap {
     position: relative;
     width: 100%;
-    padding-top: 56.25%; /* Formato 16:9 */
+    padding-top: 56.25%;
     background: #000;
   }
 
@@ -345,7 +345,6 @@
 </style>
 </head>
 <body>
-
 <header>
   <a href="index.html" class="brand">
     <img src="logo-francostats.png" alt="FRANCOSTATS" class="brand-logo-img" onerror="this.style.display='none'">
@@ -394,7 +393,7 @@
   <section class="video-grid" id="video-grid"></section>
 </main>
 
-<script>
+  <script>
   if (localStorage.getItem("francostats_auth_ok") !== "true") {
     window.location.replace("login.html");
   }
