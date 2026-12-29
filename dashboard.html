@@ -567,6 +567,7 @@
       window.location.href = "archivio.html";
     }
   }
+
   function selectPlayer(id) { state.selectedPlayerId = (state.selectedPlayerId === id) ? null : id; render(); }
 
   function toggleCourtStatus(id, e) {
@@ -600,27 +601,117 @@
 
   function setCourtFilter(f) { state.courtFilter = f; render(); }
 
+  /* LINEA DA 3 PUNTI CALIBRATA SULL'ARCO SVG (raggio 225, linee laterali x=30 e x=470) */
   function isThreePointer(x, y) {
-    if (y <= 140) return (x < 30 || x > 470);
+    if (y <= 140) {
+      return (x <= 32 || x >= 468);
+    }
     const dx = x - 250;
     const dy = y - 140;
-    return Math.sqrt(dx * dx + dy * dy) > 225;
+    return Math.sqrt(dx * dx + dy * dy) >= 223;
   }
 
   const courtSvg = document.getElementById("court");
+
+  function getSvgPoint(clientX, clientY) {
+    const rect = courtSvg.getBoundingClientRect();
+    const x = Math.max(8, Math.min(492, Math.round(((clientX - rect.left) / rect.width) * 500)));
+    const y = Math.max(8, Math.min(462, Math.round(((clientY - rect.top) / rect.height) * 470)));
+    return { x, y };
+  }
+
   courtSvg.addEventListener("click", (e) => {
+    if (dragInfo && dragInfo.moved) return;
     if (e.target.closest(".shot-marker")) return;
     const p = state.players.find(x => x.id === state.selectedPlayerId);
     if (!p) { alert("Seleziona prima un giocatore dal quintetto!"); return; }
-    const rect = courtSvg.getBoundingClientRect();
-    const cx = e.touches ? e.touches[0].clientX : e.clientX;
-    const cy = e.touches ? e.touches[0].clientY : e.clientY;
-    const x = Math.round(((cx - rect.left) / rect.width) * 500);
-    const y = Math.round(((cy - rect.top) / rect.height) * 470);
-    state.pendingShot = { x, y, is3: isThreePointer(x, y) };
+    const pt = getSvgPoint(e.clientX, e.clientY);
+    state.pendingShot = { x: pt.x, y: pt.y, is3: isThreePointer(pt.x, pt.y) };
     state.selectedShotId = null;
     render();
   });
+
+  function startDragShot(shotId, e) {
+    e.stopPropagation();
+    const shot = state.shots.find(s => s.id === shotId);
+    if (!shot) return;
+    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+    dragInfo = {
+      shotId: shot.id,
+      startX: clientX,
+      startY: clientY,
+      was3: shot.is3,
+      moved: false
+    };
+    state.selectedShotId = shot.id;
+    render();
+  }
+
+  function onDragMove(e) {
+    if (!dragInfo) return;
+    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+    if (Math.abs(clientX - dragInfo.startX) > 3 || Math.abs(clientY - dragInfo.startY) > 3) {
+      dragInfo.moved = true;
+    }
+    if (!dragInfo.moved) return;
+    if (e.cancelable) e.preventDefault();
+
+    const shot = state.shots.find(s => s.id === dragInfo.shotId);
+    if (!shot) return;
+    const pt = getSvgPoint(clientX, clientY);
+    shot.x = pt.x;
+    shot.y = pt.y;
+    shot.is3 = isThreePointer(pt.x, pt.y);
+    render();
+  }
+
+  function endDragShot() {
+    if (!dragInfo) return;
+    const info = dragInfo;
+    dragInfo = null;
+
+    if (!info.moved) return;
+
+    const shot = state.shots.find(s => s.id === info.shotId);
+    if (shot && shot.is3 !== info.was3) {
+      const p = state.players.find(x => x.id === shot.playerId);
+      if (p) {
+        if (info.was3 && !shot.is3) {
+          p.stats.a3 = Math.max(0, (p.stats.a3 || 0) - 1);
+          p.stats.a2 = (p.stats.a2 || 0) + 1;
+          if (shot.made) {
+            p.stats.m3 = Math.max(0, (p.stats.m3 || 0) - 1);
+            p.stats.m2 = (p.stats.m2 || 0) + 1;
+            p.stats.pts = Math.max(0, (p.stats.pts || 0) - 1);
+            state.homeScore = Math.max(0, (state.homeScore || 0) - 1);
+          }
+        } else if (!info.was3 && shot.is3) {
+          p.stats.a2 = Math.max(0, (p.stats.a2 || 0) - 1);
+          p.stats.a3 = (p.stats.a3 || 0) + 1;
+          if (shot.made) {
+            p.stats.m2 = Math.max(0, (p.stats.m2 || 0) - 1);
+            p.stats.m3 = (p.stats.m3 || 0) + 1;
+            p.stats.pts = (p.stats.pts || 0) + 1;
+            state.homeScore = (state.homeScore || 0) + 1;
+          }
+        }
+      }
+      const logEntry = state.logs.find(l => l.meta && l.meta.shotId === shot.id);
+      if (logEntry) {
+        logEntry.meta.is3 = shot.is3;
+        logEntry.text = logEntry.text.replace(/Tiro da [23]PT/, "Tiro da " + (shot.is3 ? "3PT" : "2PT"));
+      }
+    }
+    saveState();
+    render();
+  }
+
+  window.addEventListener("mousemove", onDragMove);
+  window.addEventListener("mouseup", endDragShot);
+  window.addEventListener("touchmove", onDragMove, { passive: false });
+  window.addEventListener("touchend", endDragShot);
 
   function registerShotOutcome(made) {
     const p = state.players.find(x => x.id === state.selectedPlayerId);
@@ -635,6 +726,7 @@
       kind: "SHOT", playerId: p.id, is3: shotData.is3, made: made, shotId: shotId
     });
     state.pendingShot = null;
+    state.selectedShotId = shotId;
     saveState();
     render();
   }
@@ -683,6 +775,7 @@
     saveState();
     render();
   }
+
   function addLog(text, meta) {
     state.logs.unshift({ quarter: state.quarter, time: formatTime(state.seconds), text, meta: meta || null });
     if (state.logs.length > 100) state.logs.pop();
@@ -799,6 +892,7 @@
     return (st.pts || 0) + (st.oreb || 0) + (st.dreb || 0) + (st.ast || 0) + (st.stl || 0) + (st.blk || 0) + (st.fd || 0)
            - missedFG - missedFT - (st.tov || 0) - (st.blkr || 0) - (st.pf || 0);
   }
+
   function render() {
     document.getElementById("home-score").textContent = state.homeScore || 0;
     document.getElementById("away-score").textContent = state.awayScore || 0;
@@ -865,7 +959,7 @@
     } else if (selP) {
       banner.className = "court-player-banner";
       banner.textContent = "#" + selP.num + " " + selP.name;
-      sub.textContent = "Tocca sul campo per posizione tiro";
+      sub.textContent = "Tocca sul campo (2PT / 3PT automatico)";
     } else {
       banner.className = "court-player-banner empty";
       banner.textContent = "Nessun giocatore selezionato";
@@ -874,10 +968,11 @@
 
     const selBar = document.getElementById("shot-selection-bar");
     selBar.innerHTML = "";
-    if (state.selectedShotId) {
+    const activeShot = state.shots.find(s => s.id === state.selectedShotId);
+    if (activeShot) {
       selBar.style.display = "flex";
       const msg = document.createElement("span");
-      msg.textContent = "Tiro selezionato sul campo";
+      msg.textContent = "#" + activeShot.playerNum + " " + activeShot.playerName + " · " + (activeShot.is3 ? "3PT" : "2PT") + " (" + (activeShot.made ? "Segnato" : "Sbagliato") + ")";
       const delBtn = document.createElement("button");
       delBtn.className = "danger";
       delBtn.textContent = "✕ Elimina tiro";
@@ -890,17 +985,80 @@
     const layer = document.getElementById("shots-layer");
     layer.innerHTML = "";
     const svgNS = courtSvg.namespaceURI;
+
     state.shots.filter(s => (state.courtFilter === "ALL" || s.quarter === state.courtFilter) && (!state.selectedPlayerId || s.playerId === state.selectedPlayerId)).forEach(s => {
-      const c = document.createElementNS(svgNS, "circle");
-      c.setAttribute("class", "shot-marker");
-      c.setAttribute("cx", s.x);
-      c.setAttribute("cy", s.y);
-      c.setAttribute("r", s.id === state.selectedShotId ? "9" : "6.5");
-      c.setAttribute("fill", s.made ? "#22c55e" : "#ef4444");
-      c.setAttribute("stroke", s.id === state.selectedShotId ? "#fff" : "#000");
-      c.setAttribute("stroke-width", "2");
-      c.onclick = (e) => { e.stopPropagation(); state.selectedShotId = (state.selectedShotId === s.id) ? null : s.id; render(); };
-      layer.appendChild(c);
+      const isSelected = (s.id === state.selectedShotId);
+      const g = document.createElementNS(svgNS, "g");
+      g.setAttribute("class", "shot-marker");
+      g.onmousedown = (e) => startDragShot(s.id, e);
+      g.ontouchstart = (e) => startDragShot(s.id, e);
+      g.onclick = (e) => {
+        e.stopPropagation();
+        if (dragInfo && dragInfo.moved) return;
+        state.selectedShotId = isSelected ? null : s.id;
+        render();
+      };
+
+      if (s.made) {
+        // Pallino verde per canestro segnato
+        const c = document.createElementNS(svgNS, "circle");
+        c.setAttribute("cx", s.x);
+        c.setAttribute("cy", s.y);
+        c.setAttribute("r", isSelected ? "9.5" : "7");
+        c.setAttribute("fill", "#22c55e");
+        c.setAttribute("stroke", isSelected ? "#ffffff" : "#052e16");
+        c.setAttribute("stroke-width", isSelected ? "2.5" : "1.8");
+        g.appendChild(c);
+      } else {
+        // Crocetta rossa per tiro sbagliato + area trasparente per draggare facilmente
+        const hit = document.createElementNS(svgNS, "circle");
+        hit.setAttribute("cx", s.x);
+        hit.setAttribute("cy", s.y);
+        hit.setAttribute("r", "11");
+        hit.setAttribute("fill", "transparent");
+        g.appendChild(hit);
+
+        if (isSelected) {
+          const ring = document.createElementNS(svgNS, "circle");
+          ring.setAttribute("cx", s.x);
+          ring.setAttribute("cy", s.y);
+          ring.setAttribute("r", "10");
+          ring.setAttribute("fill", "rgba(239,68,68,0.2)");
+          ring.setAttribute("stroke", "#ffffff");
+          ring.setAttribute("stroke-width", "1.5");
+          g.appendChild(ring);
+        }
+
+        const sz = isSelected ? 7 : 5.5;
+        const l1 = document.createElementNS(svgNS, "line");
+        l1.setAttribute("x1", s.x - sz); l1.setAttribute("y1", s.y - sz);
+        l1.setAttribute("x2", s.x + sz); l1.setAttribute("y2", s.y + sz);
+        l1.setAttribute("stroke", "#ef4444");
+        l1.setAttribute("stroke-width", "3");
+        l1.setAttribute("stroke-linecap", "round");
+
+        const l2 = document.createElementNS(svgNS, "line");
+        l2.setAttribute("x1", s.x + sz); l2.setAttribute("y1", s.y - sz);
+        l2.setAttribute("x2", s.x - sz); l2.setAttribute("y2", s.y + sz);
+        l2.setAttribute("stroke", "#ef4444");
+        l2.setAttribute("stroke-width", "3");
+        l2.setAttribute("stroke-linecap", "round");
+
+        g.appendChild(l1);
+        g.appendChild(l2);
+      }
+
+      // Etichetta 2P / 3P accanto al tiro
+      const lbl = document.createElementNS(svgNS, "text");
+      lbl.setAttribute("x", s.x + 9);
+      lbl.setAttribute("y", s.y + 4);
+      lbl.setAttribute("fill", s.is3 ? "#f472b6" : "#a1a1aa");
+      lbl.setAttribute("font-size", "10");
+      lbl.setAttribute("font-weight", "800");
+      lbl.textContent = s.is3 ? "3P" : "2P";
+      g.appendChild(lbl);
+
+      layer.appendChild(g);
     });
 
     if (state.pendingShot) {
@@ -912,7 +1070,17 @@
       pc.setAttribute("stroke", "#fff");
       pc.setAttribute("stroke-width", "2");
       layer.appendChild(pc);
+
+      const pLbl = document.createElementNS(svgNS, "text");
+      pLbl.setAttribute("x", state.pendingShot.x + 11);
+      pLbl.setAttribute("y", state.pendingShot.y + 4);
+      pLbl.setAttribute("fill", "#ffffff");
+      pLbl.setAttribute("font-size", "11");
+      pLbl.setAttribute("font-weight", "900");
+      pLbl.textContent = state.pendingShot.is3 ? "3PT" : "2PT";
+      layer.appendChild(pLbl);
     }
+
     const logBox = document.getElementById("live-log");
     logBox.innerHTML = "";
     document.getElementById("delete-selected-log-btn").style.display = state.selectedLogIndex !== null ? "inline-block" : "none";
@@ -998,10 +1166,6 @@
   render();
   setInterval(pullFullStateFromCloud, 4000);
 </script>
-</body>
-</html>
-
-
 
 </body>
 </html>
