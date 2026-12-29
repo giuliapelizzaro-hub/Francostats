@@ -409,6 +409,7 @@
 
     try {
       const res = await fetch(`${DB_URL}.json`);
+      if (!res.ok) throw new Error("Errore HTTP: " + res.status);
       const data = await res.json();
       
       if (data) {
@@ -421,7 +422,7 @@
       }
       renderMedia();
     } catch (e) {
-      grid.innerHTML = `<div style="grid-column: 1 / -1; text-align: center; padding: 30px; color: #ff4d6d;">Errore di connessione al database. Riprova tra poco.</div>`;
+      grid.innerHTML = `<div style="grid-column: 1 / -1; text-align: center; padding: 30px; color: #ff4d6d;">Errore di connessione al database. Controlla le Regole su Firebase o ricarica la pagina.</div>`;
     }
   }
 
@@ -457,17 +458,18 @@
     };
 
     try {
-      await fetch(`${DB_URL}.json`, {
+      const res = await fetch(`${DB_URL}.json`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(newItem)
       });
+      if (!res.ok) throw new Error("Errore salvataggio");
 
       document.getElementById('vid-title').value = '';
       document.getElementById('vid-url').value = '';
       await loadMediaFromCloud();
     } catch (e) {
-      alert('Errore durante il salvataggio nel cloud.');
+      alert('Errore durante il salvataggio nel cloud. Verifica che le Regole su Firebase siano impostate su true.');
     }
   }
 
@@ -554,6 +556,7 @@
   document.getElementById('vid-date').valueAsDate = new Date();
   loadMediaFromCloud();
 </script>
+
 
 </body>
 </html>
