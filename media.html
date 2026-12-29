@@ -405,103 +405,166 @@
   // QUI PUOI INSERIRE VIDEO O ALBUM FISSI VISIBILI A TUTTA LA SQUADRA SU GITHUB:
   const DEFAULT_MEDIA = [
     // Esempi (togli // per attivarli):
-    // { id: 1, type: "video", title: "Gattamelata Padova vs Avversari - Partita Completa", url: "https://youtu.be", date: "2026-03-15", fixed: true },
-// { id: 2, type: "album", title: "Album Foto Torneo", url: "goo.gl", date: "2026-03-15", fixed: true }
-];
-function extractYouTubeId(url) {
-if (!url) return null;
-const regExp = /(?:youtube.com(?:[^/]+/.+/|(?:v|e(?:mbed)?|live|shorts)/|.*[?&]v=)|youtu.be/)([^"&?/\s]{11})/;
-const match = url.match(regExp);
-return match ? match[1] : null;
-}
-function getSavedMedia() {
-try {
-return JSON.parse(localStorage.getItem(MEDIA_KEY)) || [];
-} catch (e) {
-return [];
-}
-}
-function saveMedia(list) {
-localStorage.setItem(MEDIA_KEY, JSON.stringify(list));
-}
-function setMediaFilter(filter, btnEl) {
-currentFilter = filter;
-document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-if (btnEl) btnEl.classList.add('active');
-renderMedia();
-}
-function addMedia() {
-const type = document.getElementById('media-type').value;
-const title = document.getElementById('vid-title').value.trim();
-const url = document.getElementById('vid-url').value.trim();
-const date = document.getElementById('vid-date').value || new Date().toISOString().split('T')[0];
-if (!title || !url) {
-alert('Inserisci sia il titolo che il link.');
-return;
-}
-let ytId = null;
-if (type === 'video') {
-ytId = extractYouTubeId(url);
-if (!ytId) {
-alert('Link YouTube non valido. Assicurati di copiare l'indirizzo completo del video.');
-return;
-}
-}
-const current = getSavedMedia();
-current.unshift({
-id: Date.now(),
-type,
-title,
-url,
-ytId,
-date
-});
-saveMedia(current);
-document.getElementById('vid-title').value = '';
-document.getElementById('vid-url').value = '';
-renderMedia();
-}
-function deleteMedia(id) {
-if (!confirm('Vuoi rimuovere questo elemento dalla gallery?')) return;
-const updated = getSavedMedia().filter(v => v.id !== id);
-saveMedia(updated);
-renderMedia();
-}
-function escapeHTML(str) {
-return String(str || '').replace(/[&<>"']/g, c => ({
-'&': '&', '<': '<', '>': '>', '"': '"', "'": '''
-})[c]);
-}
-function renderMedia() {
-const grid = document.getElementById('video-grid');
-let allMedia = [...getSavedMedia(), ...DEFAULT_MEDIA];
-if (currentFilter === 'video') {
-allMedia = allMedia.filter(m => (m.type || 'video') === 'video');
-} else if (currentFilter === 'photo_all') {
-allMedia = allMedia.filter(m => m.type === 'album' || m.type === 'photo');
-}
-if (allMedia.length === 0) {
-grid.innerHTML = <div style="grid-column: 1 / -1; text-align: center; padding: 44px 20px; background: var(--surface); border: 1px dashed var(--border-pink); border-radius: 16px; color: var(--text-muted);"> <div style="font-size: 32px; margin-bottom: 8px;">🎬</div> <div style="font-weight: 800; color: var(--text); margin-bottom: 4px;">Nessun contenuto trovato</div> <div style="font-size: 13px;">Incolla qui sopra un link di YouTube o di un album Google Foto / iCloud per aggiungerlo alla gallery.</div> </div>;
-return;
-}
-grid.innerHTML = allMedia.map(item => {
-const type = item.type || 'video';
-const safeTitle = escapeHTML(item.title);
-const safeDate = escapeHTML(item.date);
-let mediaPreview = '';
-let badgeLabel = '🎥 VIDEO';
-if (type === 'video') {
-const ytId = item.ytId || extractYouTubeId(item.url);
-mediaPreview =  <div class="video-frame-wrap"> <iframe src="https://youtube.com{ytId}" title="${safeTitle}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe> </div>;
-} else if (type === 'photo') {
-badgeLabel = '🖼️ FOTO';
-mediaPreview =  <div class="video-frame-wrap" style="background: #121217;"> <img src="${item.url}" alt="${safeTitle}" onerror="this.style.display='none'"> </div>;
-} else {
-badgeLabel = '📸 ALBUM FOTO';
-mediaPreview =  <div class="album-box"> <div style="font-size: 40px;">📸</div> <a href="${item.url}" target="_blank" rel="noopener" class="btn primary">Apri Galleria Foto ↗</a> </div>;
-}
-return <div class="video-card"> ${mediaPreview} <div class="video-info"> <div> <div class="video-date">📅 ${safeDate} · ${badgeLabel}</div> <div class="video-title">${safeTitle}</div> </div> <div class="video-actions"> <a href="${item.url}" target="_blank" rel="noopener" class="btn" style="padding: 6px 10px; font-size: 12px;" title="Apri link originale">↗ Apri</a> ${item.fixed ? '' :✕} </div> </div> </div> ;
-}).join('');
-}
-document.getElementById('vid-date').valueAsDate = new Date();
-renderMedia();
+    // { id: 1, type: "video", title: "Gattamelata Padova vs Avversari - Partita Completa", url: "https://youtube.com", date: "2026-03-15", fixed: true },
+    // { id: 2, type: "album", title: "Album Foto Torneo", url: "https://goo.gl", date: "2026-03-15", fixed: true }
+  ];
+
+  function extractYouTubeId(url) {
+    if (!url) return null;
+    const regExp = /(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?|live|shorts)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/;
+    const match = url.match(regExp);
+    return match ? match[1] : null;
+  }
+
+  function getSavedMedia() {
+    try {
+      return JSON.parse(localStorage.getItem(MEDIA_KEY)) || [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function saveMedia(list) {
+    localStorage.setItem(MEDIA_KEY, JSON.stringify(list));
+  }
+
+  function setMediaFilter(filter, btnEl) {
+    currentFilter = filter;
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    if (btnEl) btnEl.classList.add('active');
+    renderMedia();
+  }
+
+  function addMedia() {
+    const type = document.getElementById('media-type').value;
+    const title = document.getElementById('vid-title').value.trim();
+    const url = document.getElementById('vid-url').value.trim();
+    const date = document.getElementById('vid-date').value || new Date().toISOString().split('T')[0];
+
+    if (!title || !url) {
+      alert('Inserisci sia il titolo che il link.');
+      return;
+    }
+
+    let ytId = null;
+    if (type === 'video') {
+      ytId = extractYouTubeId(url);
+      if (!ytId) {
+        alert("Link YouTube non valido. Assicurati di copiare l'indirizzo completo del video.");
+        return;
+      }
+    }
+
+    const current = getSavedMedia();
+    current.unshift({
+      id: Date.now(),
+      type,
+      title,
+      url,
+      ytId,
+      date
+    });
+
+    saveMedia(current);
+    document.getElementById('vid-title').value = '';
+    document.getElementById('vid-url').value = '';
+    renderMedia();
+  }
+
+  function deleteMedia(id) {
+    if (!confirm('Vuoi rimuovere questo elemento dalla gallery?')) return;
+    const updated = getSavedMedia().filter(v => v.id !== id);
+    saveMedia(updated);
+    renderMedia();
+  }
+
+  function escapeHTML(str) {
+    return String(str || '').replace(/[&<>"']/g, c => ({
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#39;'
+    })[c]);
+  }
+
+  function renderMedia() {
+    const grid = document.getElementById('video-grid');
+    let allMedia = [...getSavedMedia(), ...DEFAULT_MEDIA];
+
+    if (currentFilter === 'video') {
+      allMedia = allMedia.filter(m => (m.type || 'video') === 'video');
+    } else if (currentFilter === 'photo_all') {
+      allMedia = allMedia.filter(m => m.type === 'album' || m.type === 'photo');
+    }
+
+    if (allMedia.length === 0) {
+      grid.innerHTML = `
+        <div style="grid-column: 1 / -1; text-align: center; padding: 44px 20px; background: var(--surface); border: 1px dashed var(--border-pink); border-radius: 16px; color: var(--text-muted);">
+          <div style="font-size: 32px; margin-bottom: 8px;">🎬</div>
+          <div style="font-weight: 800; color: var(--text); margin-bottom: 4px;">Nessun contenuto trovato</div>
+          <div style="font-size: 13px;">Incolla qui sopra un link di YouTube o di un album Google Foto / iCloud per aggiungerlo alla gallery.</div>
+        </div>
+      `;
+      return;
+    }
+
+    grid.innerHTML = allMedia.map(item => {
+      const type = item.type || 'video';
+      const safeTitle = escapeHTML(item.title);
+      const safeDate = escapeHTML(item.date);
+      let mediaPreview = '';
+      let badgeLabel = '🎥 VIDEO';
+
+      if (type === 'video') {
+        const ytId = item.ytId || extractYouTubeId(item.url);
+        mediaPreview = `
+          <div class="video-frame-wrap">
+            <iframe
+              src="https://youtube.com{ytId}"
+              title="${safeTitle}"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowfullscreen>
+            </iframe>
+          </div>
+        `;
+      } else if (type === 'photo') {
+        badgeLabel = '🖼️ FOTO';
+        mediaPreview = `
+          <div class="video-frame-wrap" style="background: #121217;">
+            <img src="${item.url}" alt="${safeTitle}" onerror="this.style.display='none'">
+          </div>
+        `;
+      } else {
+        badgeLabel = '📸 ALBUM FOTO';
+        mediaPreview = `
+          <div class="album-box">
+            <div style="font-size: 40px;">📸</div>
+            <a href="${item.url}" target="_blank" rel="noopener" class="btn primary">Apri Galleria Foto ↗</a>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="video-card">
+          ${mediaPreview}
+          <div class="video-info">
+            <div>
+              <div class="video-date">📅 ${safeDate} · ${badgeLabel}</div>
+              <div class="video-title">${safeTitle}</div>
+            </div>
+            <div class="video-actions">
+              <a href="${item.url}" target="_blank" rel="noopener" class="btn" style="padding: 6px 10px; font-size: 12px;" title="Apri link originale">↗ Apri</a>
+              ${item.fixed ? '' : `<button class="danger" onclick="deleteMedia(${item.id})" title="Elimina">✕</button>`}
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  document.getElementById('vid-date').valueAsDate = new Date();
+  renderMedia();
+</script>
+</body>
+</html>
