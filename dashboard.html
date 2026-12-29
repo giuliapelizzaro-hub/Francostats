@@ -503,7 +503,7 @@
   function updateAwayName(val) { state.awayName = val; saveState(); }
   function addAwayScore(pts) {
     state.awayScore = Math.max(0, (state.awayScore || 0) + pts);
-    addLog("[" + getAwayLabel() + "] +" + pts + " punti");
+    addLog("[" + getAwayLabel() + "] +" + pts + " punti", { kind: "AWAY_PTS", pts });
     saveState();
     render();
   }
@@ -558,9 +558,7 @@
     state.pendingShot = null;
     state.shots = [];
     state.logs = [];
-    state.players.forEach(p => {
-      p.stats = emptyStats();
-    });
+    state.players.forEach(p => { p.stats = emptyStats(); });
 
     saveState();
     render();
@@ -569,7 +567,6 @@
       window.location.href = "archivio.html";
     }
   }
-
   function selectPlayer(id) { state.selectedPlayerId = (state.selectedPlayerId === id) ? null : id; render(); }
 
   function toggleCourtStatus(id, e) {
@@ -630,10 +627,13 @@
     if (!p) { alert("Seleziona prima un giocatore!"); return; }
     const shotData = state.pendingShot || { x: 250, y: 110, is3: false };
     const pts = shotData.is3 ? 3 : 2;
+    const shotId = Date.now();
     if (shotData.is3) { p.stats.a3++; if (made) { p.stats.m3++; p.stats.pts += 3; state.homeScore += 3; } }
     else { p.stats.a2++; if (made) { p.stats.m2++; p.stats.pts += 2; state.homeScore += 2; } }
-    state.shots.push({ id: Date.now(), playerId: p.id, playerNum: p.num, playerName: p.name, quarter: state.quarter, x: shotData.x, y: shotData.y, is3: shotData.is3, made });
-    addLog("#" + p.num + " " + p.name + " - Tiro da " + pts + "PT " + (made ? "SEGNATO ✓" : "SBAGLIATO ✕"));
+    state.shots.push({ id: shotId, playerId: p.id, playerNum: p.num, playerName: p.name, quarter: state.quarter, x: shotData.x, y: shotData.y, is3: shotData.is3, made });
+    addLog("#" + p.num + " " + p.name + " - Tiro da " + pts + "PT " + (made ? "SEGNATO ✓" : "SBAGLIATO ✕"), {
+      kind: "SHOT", playerId: p.id, is3: shotData.is3, made: made, shotId: shotId
+    });
     state.pendingShot = null;
     saveState();
     render();
@@ -641,6 +641,20 @@
 
   function deleteSelectedShot() {
     if (!state.selectedShotId) return;
+    const shot = state.shots.find(s => s.id === state.selectedShotId);
+    if (shot) {
+      const p = state.players.find(x => x.id === shot.playerId);
+      if (p) {
+        if (shot.is3) {
+          p.stats.a3 = Math.max(0, (p.stats.a3 || 0) - 1);
+          if (shot.made) { p.stats.m3 = Math.max(0, (p.stats.m3 || 0) - 1); p.stats.pts = Math.max(0, (p.stats.pts || 0) - 3); state.homeScore = Math.max(0, (state.homeScore || 0) - 3); }
+        } else {
+          p.stats.a2 = Math.max(0, (p.stats.a2 || 0) - 1);
+          if (shot.made) { p.stats.m2 = Math.max(0, (p.stats.m2 || 0) - 1); p.stats.pts = Math.max(0, (p.stats.pts || 0) - 2); state.homeScore = Math.max(0, (state.homeScore || 0) - 2); }
+        }
+      }
+      state.logs = state.logs.filter(l => !(l.meta && l.meta.shotId === shot.id));
+    }
     state.shots = state.shots.filter(s => s.id !== state.selectedShotId);
     state.selectedShotId = null;
     saveState();
@@ -665,18 +679,114 @@
       case "FD": s.fd++; label = "Fallo Subito"; break;
       case "AST": s.ast++; label = "Assist"; break;
     }
-    addLog("#" + p.num + " " + p.name + " - " + label);
+    addLog("#" + p.num + " " + p.name + " - " + label, { kind: "STAT", playerId: p.id, statType: type });
     saveState();
     render();
   }
-
-  function addLog(text) {
-    state.logs.unshift({ quarter: state.quarter, time: formatTime(state.seconds), text });
+  function addLog(text, meta) {
+    state.logs.unshift({ quarter: state.quarter, time: formatTime(state.seconds), text, meta: meta || null });
     if (state.logs.length > 100) state.logs.pop();
   }
+
   function selectLog(idx) { state.selectedLogIndex = (state.selectedLogIndex === idx) ? null : idx; render(); }
+
+  function revertLogAction(logEntry) {
+    if (!logEntry) return;
+    const meta = logEntry.meta;
+
+    if (meta) {
+      if (meta.kind === "AWAY_PTS") {
+        state.awayScore = Math.max(0, (state.awayScore || 0) - (meta.pts || 0));
+        return;
+      }
+      const p = state.players.find(x => x.id === meta.playerId);
+      if (!p) return;
+      const s = p.stats;
+
+      if (meta.kind === "SHOT") {
+        if (meta.is3) {
+          s.a3 = Math.max(0, (s.a3 || 0) - 1);
+          if (meta.made) {
+            s.m3 = Math.max(0, (s.m3 || 0) - 1);
+            s.pts = Math.max(0, (s.pts || 0) - 3);
+            state.homeScore = Math.max(0, (state.homeScore || 0) - 3);
+          }
+        } else {
+          s.a2 = Math.max(0, (s.a2 || 0) - 1);
+          if (meta.made) {
+            s.m2 = Math.max(0, (s.m2 || 0) - 1);
+            s.pts = Math.max(0, (s.pts || 0) - 2);
+            state.homeScore = Math.max(0, (state.homeScore || 0) - 2);
+          }
+        }
+        if (meta.shotId) {
+          state.shots = state.shots.filter(sh => sh.id !== meta.shotId);
+        }
+      } else if (meta.kind === "STAT") {
+        switch (meta.statType) {
+          case "FT_MADE":
+            s.a1 = Math.max(0, (s.a1 || 0) - 1);
+            s.m1 = Math.max(0, (s.m1 || 0) - 1);
+            s.pts = Math.max(0, (s.pts || 0) - 1);
+            state.homeScore = Math.max(0, (state.homeScore || 0) - 1);
+            break;
+          case "FT_MISS": s.a1 = Math.max(0, (s.a1 || 0) - 1); break;
+          case "OREB": s.oreb = Math.max(0, (s.oreb || 0) - 1); break;
+          case "DREB": s.dreb = Math.max(0, (s.dreb || 0) - 1); break;
+          case "STL": s.stl = Math.max(0, (s.stl || 0) - 1); break;
+          case "TOV": s.tov = Math.max(0, (s.tov || 0) - 1); break;
+          case "BLK_MADE": s.blk = Math.max(0, (s.blk || 0) - 1); break;
+          case "BLK_REC": s.blkr = Math.max(0, (s.blkr || 0) - 1); break;
+          case "PF": s.pf = Math.max(0, (s.pf || 0) - 1); break;
+          case "FD": s.fd = Math.max(0, (s.fd || 0) - 1); break;
+          case "AST": s.ast = Math.max(0, (s.ast || 0) - 1); break;
+        }
+      }
+      return;
+    }
+
+    const txt = logEntry.text || "";
+    const awayMatch = txt.match(/\]\s*\+(\d+)\s*punti/);
+    if (awayMatch) {
+      state.awayScore = Math.max(0, (state.awayScore || 0) - parseInt(awayMatch[1], 10));
+      return;
+    }
+    const numMatch = txt.match(/^#(\d+)\s+/);
+    if (!numMatch) return;
+    const p = state.players.find(x => String(x.num) === numMatch[1]);
+    if (!p) return;
+    const s = p.stats;
+
+    if (txt.includes("Tiro da 3PT SEGNATO")) {
+      s.a3 = Math.max(0, s.a3 - 1); s.m3 = Math.max(0, s.m3 - 1);
+      s.pts = Math.max(0, s.pts - 3); state.homeScore = Math.max(0, state.homeScore - 3);
+    } else if (txt.includes("Tiro da 3PT SBAGLIATO")) {
+      s.a3 = Math.max(0, s.a3 - 1);
+    } else if (txt.includes("Tiro da 2PT SEGNATO")) {
+      s.a2 = Math.max(0, s.a2 - 1); s.m2 = Math.max(0, s.m2 - 1);
+      s.pts = Math.max(0, s.pts - 2); state.homeScore = Math.max(0, state.homeScore - 2);
+    } else if (txt.includes("Tiro da 2PT SBAGLIATO")) {
+      s.a2 = Math.max(0, s.a2 - 1);
+    } else if (txt.includes("Tiro Libero SEGNATO")) {
+      s.a1 = Math.max(0, s.a1 - 1); s.m1 = Math.max(0, s.m1 - 1);
+      s.pts = Math.max(0, s.pts - 1); state.homeScore = Math.max(0, state.homeScore - 1);
+    } else if (txt.includes("Tiro Libero SBAGLIATO")) {
+      s.a1 = Math.max(0, s.a1 - 1);
+    } else if (txt.includes("Rimbalzo Offensivo")) { s.oreb = Math.max(0, s.oreb - 1);
+    } else if (txt.includes("Rimbalzo Difensivo")) { s.dreb = Math.max(0, s.dreb - 1);
+    } else if (txt.includes("Palla Recuperata")) { s.stl = Math.max(0, s.stl - 1);
+    } else if (txt.includes("Palla Persa")) { s.tov = Math.max(0, s.tov - 1);
+    } else if (txt.includes("Stoppata Fatta")) { s.blk = Math.max(0, s.blk - 1);
+    } else if (txt.includes("Stoppata Subita")) { s.blkr = Math.max(0, s.blkr - 1);
+    } else if (txt.includes("Fallo Commesso")) { s.pf = Math.max(0, s.pf - 1);
+    } else if (txt.includes("Fallo Subito")) { s.fd = Math.max(0, s.fd - 1);
+    } else if (txt.includes("Assist")) { s.ast = Math.max(0, s.ast - 1); }
+  }
+
   function deleteSelectedLog() {
     if (state.selectedLogIndex === null) return;
+    const entry = state.logs[state.selectedLogIndex];
+    revertLogAction(entry);
     state.logs.splice(state.selectedLogIndex, 1);
     state.selectedLogIndex = null;
     saveState();
@@ -689,7 +799,6 @@
     return (st.pts || 0) + (st.oreb || 0) + (st.dreb || 0) + (st.ast || 0) + (st.stl || 0) + (st.blk || 0) + (st.fd || 0)
            - missedFG - missedFT - (st.tov || 0) - (st.blkr || 0) - (st.pf || 0);
   }
-
   function render() {
     document.getElementById("home-score").textContent = state.homeScore || 0;
     document.getElementById("away-score").textContent = state.awayScore || 0;
@@ -804,7 +913,6 @@
       pc.setAttribute("stroke-width", "2");
       layer.appendChild(pc);
     }
-
     const logBox = document.getElementById("live-log");
     logBox.innerHTML = "";
     document.getElementById("delete-selected-log-btn").style.display = state.selectedLogIndex !== null ? "inline-block" : "none";
@@ -890,6 +998,9 @@
   render();
   setInterval(pullFullStateFromCloud, 4000);
 </script>
+</body>
+</html>
+
 
 
 </body>
