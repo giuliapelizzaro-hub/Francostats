@@ -352,9 +352,9 @@
   let timerInterval = null;
   let dragInfo = null;
 
-  function pushFullStateToCloud() {
+  function pushFullStateToCloud(immediate) {
     clearTimeout(livePushTimeout);
-    livePushTimeout = setTimeout(async () => {
+    const send = async () => {
       try {
         const payload = Object.assign({}, state, { updatedAt: Date.now() });
         const jsonStr = JSON.stringify(payload);
@@ -367,7 +367,12 @@
       } catch (e) {
         console.warn("Errore invio sync live:", e);
       }
-    }, 300);
+    };
+    if (immediate) {
+      send();
+    } else {
+      livePushTimeout = setTimeout(send, 300);
+    }
   }
 
   async function pullFullStateFromCloud() {
@@ -486,10 +491,10 @@
   if (!Array.isArray(state.logs)) state.logs = [];
   state.players.forEach(p => { p.stats = Object.assign(emptyStats(), p.stats || {}); });
 
-  function saveState(skipCloud) {
+  function saveState(skipCloud, immediateCloud) {
     if (!skipCloud) state.updatedAt = Date.now();
     localStorage.setItem("francostats_v15", JSON.stringify(state));
-    if (!skipCloud) pushFullStateToCloud();
+    if (!skipCloud) pushFullStateToCloud(immediateCloud);
   }
 
   function formatTime(totalSec) {
@@ -535,11 +540,11 @@
     if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
     const btn = document.getElementById("clock-btn");
     if (btn) btn.textContent = "▶ Avvia";
-    saveState();
+    saveState(false, true);
     render();
   }
 
-  function resetClock() { stopClock(); state.seconds = 600; saveState(); render(); }
+  function resetClock() { stopClock(); state.seconds = 600; saveState(false, true); render(); }
 
   async function endMatch() {
     stopClock();
@@ -560,14 +565,13 @@
     state.logs = [];
     state.players.forEach(p => { p.stats = emptyStats(); });
 
-    saveState();
+    saveState(false, true);
     render();
 
     if (confirm("Partita salvata e dashboard azzerata! Vuoi aprire ora l'Archivio Partite?")) {
       window.location.href = "archivio.html";
     }
   }
-
   function selectPlayer(id) { state.selectedPlayerId = (state.selectedPlayerId === id) ? null : id; render(); }
 
   function toggleCourtStatus(id, e) {
@@ -595,13 +599,12 @@
     document.getElementById("new-num").value = "";
     document.getElementById("new-name").value = "";
     pushRosterToCloud();
-    saveState();
+    saveState(false, true);
     render();
   }
 
   function setCourtFilter(f) { state.courtFilter = f; render(); }
 
-  /* LINEA DA 3 PUNTI CALIBRATA SULL'ARCO SVG (raggio 225, linee laterali x=30 e x=470) */
   function isThreePointer(x, y) {
     if (y <= 140) {
       return (x <= 32 || x >= 468);
@@ -704,7 +707,7 @@
         logEntry.text = logEntry.text.replace(/Tiro da [23]PT/, "Tiro da " + (shot.is3 ? "3PT" : "2PT"));
       }
     }
-    saveState();
+    saveState(false, true);
     render();
   }
 
@@ -733,9 +736,9 @@
 
   function deleteSelectedShot() {
     if (!state.selectedShotId) return;
-    const shot = state.shots.find(s => s.id === state.selectedShotId);
+    const shot = state.shots.find(s => String(s.id) === String(state.selectedShotId));
     if (shot) {
-      const p = state.players.find(x => x.id === shot.playerId);
+      const p = state.players.find(x => String(x.id) === String(shot.playerId));
       if (p) {
         if (shot.is3) {
           p.stats.a3 = Math.max(0, (p.stats.a3 || 0) - 1);
@@ -745,15 +748,15 @@
           if (shot.made) { p.stats.m2 = Math.max(0, (p.stats.m2 || 0) - 1); p.stats.pts = Math.max(0, (p.stats.pts || 0) - 2); state.homeScore = Math.max(0, (state.homeScore || 0) - 2); }
         }
       }
-      state.logs = state.logs.filter(l => !(l.meta && l.meta.shotId === shot.id));
+      state.logs = state.logs.filter(l => !(l.meta && String(l.meta.shotId) === String(shot.id)));
     }
-    state.shots = state.shots.filter(s => s.id !== state.selectedShotId);
+    state.shots = state.shots.filter(s => String(s.id) !== String(state.selectedShotId));
     state.selectedShotId = null;
-    saveState();
+    saveState(false, true);
     render();
   }
 
-    function registerStat(type) {
+  function registerStat(type) {
     const p = state.players.find(x => x.id === state.selectedPlayerId);
     if (!p) { alert("Seleziona prima un giocatore!"); return; }
     const s = p.stats;
@@ -775,15 +778,9 @@
     saveState();
     render();
   }
-
   function addLog(text, meta) {
     state.logs.unshift({ quarter: state.quarter, time: formatTime(state.seconds), text, meta: meta || null });
     if (state.logs.length > 100) state.logs.pop();
-  }
-
-  function selectLog(idx) {
-    state.selectedLogIndex = (state.selectedLogIndex === idx) ? null : idx;
-    render();
   }
 
   function revertLogAction(logEntry) {
@@ -817,6 +814,7 @@
         }
         if (meta.shotId) {
           state.shots = state.shots.filter(sh => String(sh.id) !== String(meta.shotId));
+          if (String(state.selectedShotId) === String(meta.shotId)) state.selectedShotId = null;
         }
       } else if (meta.kind === "STAT") {
         switch (meta.statType) {
@@ -890,16 +888,16 @@
     }
   }
 
-  function deleteSelectedLog() {
-    if (state.selectedLogIndex === null) return;
-    const entry = state.logs[state.selectedLogIndex];
+  function deleteLogAt(idx, e) {
+    if (e) e.stopPropagation();
+    const entry = state.logs[idx];
+    if (!entry) return;
     revertLogAction(entry);
-    state.logs.splice(state.selectedLogIndex, 1);
+    state.logs.splice(idx, 1);
     state.selectedLogIndex = null;
-    saveState();
+    saveState(false, true);
     render();
   }
-
 
   function calcVAL(st) {
     const missedFG = ((st.a2 || 0) - (st.m2 || 0)) + ((st.a3 || 0) - (st.m3 || 0));
@@ -907,7 +905,6 @@
     return (st.pts || 0) + (st.oreb || 0) + (st.dreb || 0) + (st.ast || 0) + (st.stl || 0) + (st.blk || 0) + (st.fd || 0)
            - missedFG - missedFT - (st.tov || 0) - (st.blkr || 0) - (st.pf || 0);
   }
-
   function render() {
     document.getElementById("home-score").textContent = state.homeScore || 0;
     document.getElementById("away-score").textContent = state.awayScore || 0;
@@ -983,14 +980,15 @@
 
     const selBar = document.getElementById("shot-selection-bar");
     selBar.innerHTML = "";
-    const activeShot = state.shots.find(s => s.id === state.selectedShotId);
+    const activeShot = state.shots.find(s => String(s.id) === String(state.selectedShotId));
     if (activeShot) {
       selBar.style.display = "flex";
       const msg = document.createElement("span");
       msg.textContent = "#" + activeShot.playerNum + " " + activeShot.playerName + " · " + (activeShot.is3 ? "3PT" : "2PT") + " (" + (activeShot.made ? "Segnato" : "Sbagliato") + ")";
       const delBtn = document.createElement("button");
-      delBtn.className = "danger";
-      delBtn.textContent = "✕ Elimina tiro";
+      delBtn.textContent = "✕";
+      delBtn.title = "Elimina tiro";
+      delBtn.style.cssText = "background:transparent;border:none;color:#ef4444;font-size:14px;font-weight:900;padding:2px 6px;cursor:pointer;";
       delBtn.onclick = deleteSelectedShot;
       selBar.append(msg, delBtn);
     } else {
@@ -1002,7 +1000,7 @@
     const svgNS = courtSvg.namespaceURI;
 
     state.shots.filter(s => (state.courtFilter === "ALL" || s.quarter === state.courtFilter) && (!state.selectedPlayerId || s.playerId === state.selectedPlayerId)).forEach(s => {
-      const isSelected = (s.id === state.selectedShotId);
+      const isSelected = (String(s.id) === String(state.selectedShotId));
       const g = document.createElementNS(svgNS, "g");
       g.setAttribute("class", "shot-marker");
       g.onmousedown = (e) => startDragShot(s.id, e);
@@ -1015,7 +1013,6 @@
       };
 
       if (s.made) {
-        // Pallino verde per canestro segnato
         const c = document.createElementNS(svgNS, "circle");
         c.setAttribute("cx", s.x);
         c.setAttribute("cy", s.y);
@@ -1025,7 +1022,6 @@
         c.setAttribute("stroke-width", isSelected ? "2.5" : "1.8");
         g.appendChild(c);
       } else {
-        // Crocetta rossa per tiro sbagliato + area trasparente per draggare facilmente
         const hit = document.createElementNS(svgNS, "circle");
         hit.setAttribute("cx", s.x);
         hit.setAttribute("cy", s.y);
@@ -1063,7 +1059,6 @@
         g.appendChild(l2);
       }
 
-      // Etichetta 2P / 3P accanto al tiro
       const lbl = document.createElementNS(svgNS, "text");
       lbl.setAttribute("x", s.x + 9);
       lbl.setAttribute("y", s.y + 4);
@@ -1095,10 +1090,11 @@
       pLbl.textContent = state.pendingShot.is3 ? "3PT" : "2PT";
       layer.appendChild(pLbl);
     }
-
     const logBox = document.getElementById("live-log");
     logBox.innerHTML = "";
-    document.getElementById("delete-selected-log-btn").style.display = state.selectedLogIndex !== null ? "inline-block" : "none";
+    const topDelBtn = document.getElementById("delete-selected-log-btn");
+    if (topDelBtn) topDelBtn.style.display = "none";
+
     if (state.logs.length === 0) {
       const empty = document.createElement("div");
       empty.style.cssText = "color:var(--text-muted);font-size:12px";
@@ -1107,15 +1103,27 @@
     } else {
       state.logs.forEach((l, idx) => {
         const item = document.createElement("div");
-        item.className = "log-item" + (state.selectedLogIndex === idx ? " selected" : "");
-        item.onclick = () => selectLog(idx);
+        item.className = "log-item";
+        item.style.cursor = "default";
+
+        const leftWrap = document.createElement("div");
         const badge = document.createElement("span");
         badge.className = "log-badge";
         badge.textContent = l.quarter;
         const time = document.createElement("span");
         time.className = "log-time";
         time.textContent = l.time;
-        item.append(badge, time, document.createTextNode(l.text));
+        leftWrap.append(badge, time, document.createTextNode(l.text));
+
+        const delX = document.createElement("button");
+        delX.textContent = "✕";
+        delX.title = "Elimina azione";
+        delX.style.cssText = "background:transparent;border:none;color:var(--text-muted);font-size:13px;font-weight:800;padding:2px 6px;cursor:pointer;flex-shrink:0;";
+        delX.onmouseover = () => { delX.style.color = "#ef4444"; };
+        delX.onmouseout = () => { delX.style.color = "var(--text-muted)"; };
+        delX.onclick = (e) => deleteLogAt(idx, e);
+
+        item.append(leftWrap, delX);
         logBox.appendChild(item);
       });
     }
@@ -1125,8 +1133,9 @@
     state.players.forEach(p => {
       const s = p.stats;
       const reb = (s.oreb || 0) + (s.dreb || 0);
-      const poss = (s.a2 || 0) + (s.a3 || 0) + 0.44 * (s.a1 || 0) + (s.tov || 0);
-      const oer = poss > 0 ? Math.round(((s.pts || 0) / poss) * 100) + "%" : "0%";
+      const madeShots = (s.m2 || 0) + (s.m3 || 0) + (s.m1 || 0) + (s.ast || 0);
+      const totPoss = (s.a2 || 0) + (s.a3 || 0) + (s.a1 || 0) + (s.tov || 0) + (s.ast || 0);
+      const oer = totPoss > 0 ? Math.round((madeShots / totPoss) * 100) + "%" : "0%";
       const tr = document.createElement("tr");
       const cells = [
         "#" + p.num + " " + p.name,
@@ -1181,6 +1190,5 @@
   render();
   setInterval(pullFullStateFromCloud, 4000);
 </script>
-
 </body>
 </html>
