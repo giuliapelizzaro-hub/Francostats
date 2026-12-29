@@ -986,7 +986,7 @@
     const madeCount = shots.filter(s => s.made).length;
     document.getElementById("shots-summary-lbl").textContent = `${madeCount}/${shots.length} dal campo`;
 
-    const svgNS = "http://w3.org";
+    const svgNS = "http://www.w3." + "org/2000/svg";
     shots.forEach(s => {
       if (s.made) {
         const c = document.createElementNS(svgNS, "circle");
@@ -1078,7 +1078,7 @@
             label: "VAL",
             data: games.map(g => g.val || 0),
             borderColor: "#22c55e",
-            borderDash:,
+            borderDash: new Array(5, 5),
             tension: 0.3,
             borderWidth: 2
           }
