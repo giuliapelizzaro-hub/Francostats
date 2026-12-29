@@ -29,6 +29,11 @@
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   }
 
+  html, body {
+    max-width: 100vw;
+    overflow-x: hidden;
+  }
+
   body {
     background-color: var(--bg);
     background-image:
@@ -43,7 +48,113 @@
     flex-direction: column;
     padding: 20px;
     font-size: 14px;
-    overflow-x: hidden;
+  }
+
+  /* WELCOME LOADER OVERLAY */
+  #welcome-loader {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    background-color: #08080b;
+    background-image: radial-gradient(circle at 50% 42%, rgba(236, 72, 153, 0.25), transparent 55%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: opacity 0.6s ease, visibility 0.6s ease;
+  }
+
+  #welcome-loader.hidden {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .loader-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 24px;
+  }
+
+  .logo-ring {
+    padding: 6px;
+    border-radius: 26px;
+    margin-bottom: 20px;
+    background: linear-gradient(135deg, rgba(236, 72, 153, 0.85), rgba(236, 72, 153, 0.1));
+    animation:
+      logoDrop 0.85s cubic-bezier(0.22, 1.4, 0.36, 1) forwards,
+      neonPulse 1.6s ease-in-out infinite alternate;
+  }
+
+  .loader-logo {
+    display: block;
+    width: 100px;
+    height: 100px;
+    border-radius: 20px;
+    background: #fff;
+    padding: 6px;
+    object-fit: contain;
+  }
+
+  .loader-title {
+    font-size: 32px;
+    font-weight: 900;
+    letter-spacing: 2.5px;
+    color: #fafafa;
+    margin-bottom: 6px;
+    opacity: 0;
+    animation: textSlideUp 0.5s ease-out 0.3s forwards;
+  }
+
+  .loader-subtitle {
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+    color: #ec4899;
+    margin-bottom: 24px;
+    opacity: 0;
+    animation: textSlideUp 0.5s ease-out 0.45s forwards;
+  }
+
+  .loader-bar-wrap {
+    width: 220px;
+    height: 4px;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 999px;
+    overflow: hidden;
+    opacity: 0;
+    animation: textSlideUp 0.4s ease-out 0.55s forwards;
+  }
+
+  .loader-bar {
+    width: 0%;
+    height: 100%;
+    background: linear-gradient(90deg, #ec4899, #f472b6);
+    box-shadow: 0 0 12px #ec4899;
+    animation: fillProgress 1.6s cubic-bezier(0.4, 0, 0.2, 1) 0.5s forwards;
+  }
+
+  @keyframes logoDrop {
+    0% { opacity: 0; transform: translateY(-45px) scale(0.75); }
+    60% { opacity: 1; transform: translateY(6px) scale(1.04); }
+    80% { transform: translateY(-3px) scale(0.99); }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  @keyframes neonPulse {
+    0% { box-shadow: 0 0 20px rgba(236, 72, 153, 0.45); }
+    100% { box-shadow: 0 0 42px rgba(236, 72, 153, 0.9), 0 0 70px rgba(236, 72, 153, 0.35); }
+  }
+
+  @keyframes textSlideUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes fillProgress {
+    0% { width: 0%; }
+    100% { width: 100%; }
   }
 
   @keyframes fadeUp {
@@ -75,6 +186,8 @@
     -webkit-backdrop-filter: blur(12px);
     border-radius: 14px;
     border: 1px solid var(--border);
+    gap: 12px;
+    flex-wrap: wrap;
     animation: fadeUp 0.45s ease-out;
   }
 
@@ -87,8 +200,8 @@
   }
 
   .brand-logo-img {
-    height: 44px;
-    width: 44px;
+    height: 48px;
+    width: 48px;
     object-fit: contain;
     background-color: #ffffff;
     border-radius: 10px;
@@ -115,6 +228,7 @@
   .nav-links {
     display: flex;
     gap: 10px;
+    flex-wrap: wrap;
   }
 
   /* Main Container */
@@ -168,6 +282,13 @@
     flex-wrap: wrap;
   }
 
+  .hero-title-group {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
   .hero-francostats-logo {
     height: 138px;
     width: 138px;
@@ -191,13 +312,6 @@
     background: linear-gradient(90deg, #ec4899, #f9a8d4);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
-  }
-
-  .hero-badges {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex-wrap: wrap;
   }
 
   .team-badge {
@@ -307,203 +421,223 @@
       text-align: center;
       padding: 28px 22px;
     }
-    .hero-content {
+    .hero-content, .hero-title-group {
       align-items: center;
     }
-    .hero-badges, .hero-title-row {
+    .hero-title-row {
       justify-content: center;
     }
     .hero-francostats-logo {
       height: 115px;
-      width: 115px;
-    }
-    .hero-crest-wrapper {
-      order: -1;
-      padding: 4px;
-    }
-    .hero-gattamelata-img {
-      width: 155px;
-    }
-    .cards-grid {
-      grid-template-columns: 1fr;
-    }
-    .hero-title {
-      font-size: 32px;
-    }
-  }
-
-  .card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 16px;
-    padding: 26px;
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-    transition: border-color 0.2s ease, transform 0.2s ease;
-  }
-
-  .card:hover {
-    border-color: rgba(236, 72, 153, 0.28);
-  }
-
-  .card-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    border-bottom: 1px solid var(--border);
-    padding-bottom: 12px;
-  }
-
-  .card-title {
-    font-size: 14px;
-    font-weight: 800;
-    letter-spacing: 0.7px;
-    color: var(--text);
-    text-transform: uppercase;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .card-step {
-    font-size: 11px;
-    font-weight: 800;
-    color: var(--primary);
-    background: rgba(236, 72, 153, 0.14);
-    padding: 2px 8px;
-    border-radius: 6px;
-  }
-
-  .form-group {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-
-  .form-row {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
-  }
-
-  @media (max-width: 480px) {
-    .form-row {
-      grid-template-columns: 1fr;
-    }
-  }
-
-  label {
-    font-size: 12px;
-    font-weight: 700;
-    color: var(--text-muted);
-  }
-
-  input, select {
-    background: var(--bg);
-    border: 1px solid var(--border);
-    color: var(--text);
-    padding: 11px 13px;
-    border-radius: 10px;
-    font-size: 14px;
-    width: 100%;
-    transition: border-color 0.15s, box-shadow 0.15s;
-  }
-
-  input:focus, select:focus {
-    outline: none;
-    border-color: var(--primary);
-    box-shadow: 0 0 0 3px rgba(236, 72, 153, 0.16);
-  }
-
-  button, .btn {
-    background: var(--surface-elevated);
-    color: var(--text);
-    border: 1px solid var(--border);
-    padding: 11px 18px;
-    border-radius: 10px;
-    cursor: pointer;
-    font-weight: 700;
-    font-size: 13px;
-    text-decoration: none;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    transition: all 0.18s ease;
-  }
-
-  button:hover, .btn:hover {
-    background: var(--surface-hover);
-    border-color: rgba(255, 255, 255, 0.2);
-    transform: translateY(-1px);
-  }
-
-  button.primary, .btn.primary {
-    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-hover) 100%);
-    border-color: var(--primary);
-    color: #fff;
-    font-weight: 800;
-    letter-spacing: 0.3px;
-    box-shadow: 0 8px 22px -6px var(--primary-glow);
-  }
-
-  button.primary:hover, .btn.primary:hover {
-    filter: brightness(1.08);
-    box-shadow: 0 12px 26px -6px rgba(236, 72, 153, 0.5);
-  }
-
-  .archive-preview {
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    height: 100%;
-  }
-
-  .stat-pill-box {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
-    margin: 6px 0;
-  }
-
-  .stat-pill {
-    background: var(--bg);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 16px 12px;
-    text-align: center;
-    transition: border-color 0.2s;
-  }
-
-  .stat-pill:hover {
-    border-color: var(--border-pink);
-  }
-
-  .stat-pill-num {
-    font-size: 28px;
-    font-weight: 900;
-    color: var(--primary);
-    line-height: 1.1;
-  }
-
-  .stat-pill-lbl {
-    font-size: 11px;
-    font-weight: 700;
-    color: var(--text-muted);
-    margin-top: 4px;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-  }
+width: 115px;
+}
+.hero-crest-wrapper {
+order: -1;
+padding: 4px;
+}
+.hero-gattamelata-img {
+width: 155px;
+}
+.cards-grid {
+grid-template-columns: 1fr;
+}
+.hero-title {
+font-size: 32px;
+}
+}
+.card {
+background: var(--surface);
+border: 1px solid var(--border);
+border-radius: 16px;
+padding: 26px;
+display: flex;
+flex-direction: column;
+gap: 16px;
+transition: border-color 0.2s ease, transform 0.2s ease;
+}
+.card:hover {
+border-color: rgba(236, 72, 153, 0.28);
+}
+.card-header {
+display: flex;
+align-items: center;
+justify-content: space-between;
+border-bottom: 1px solid var(--border);
+padding-bottom: 12px;
+}
+.card-title {
+font-size: 14px;
+font-weight: 800;
+letter-spacing: 0.7px;
+color: var(--text);
+text-transform: uppercase;
+display: flex;
+align-items: center;
+gap: 8px;
+}
+.card-step {
+font-size: 11px;
+font-weight: 800;
+color: var(--primary);
+background: rgba(236, 72, 153, 0.14);
+padding: 2px 8px;
+border-radius: 6px;
+}
+.form-group {
+display: flex;
+flex-direction: column;
+gap: 6px;
+}
+.form-row {
+display: grid;
+grid-template-columns: 1fr 1fr;
+gap: 12px;
+}
+@media (max-width: 480px) {
+.form-row {
+grid-template-columns: 1fr;
+}
+}
+label {
+font-size: 12px;
+font-weight: 700;
+color: var(--text-muted);
+}
+input, select {
+background: var(--bg);
+border: 1px solid var(--border);
+color: var(--text);
+padding: 11px 13px;
+border-radius: 10px;
+font-size: 14px;
+width: 100%;
+transition: border-color 0.15s, box-shadow 0.15s;
+}
+input:focus, select:focus {
+outline: none;
+border-color: var(--primary);
+box-shadow: 0 0 0 3px rgba(236, 72, 153, 0.16);
+}
+button, .btn {
+background: var(--surface-elevated);
+color: var(--text);
+border: 1px solid var(--border);
+padding: 11px 18px;
+border-radius: 10px;
+cursor: pointer;
+font-weight: 700;
+font-size: 13px;
+text-decoration: none;
+display: inline-flex;
+align-items: center;
+justify-content: center;
+gap: 8px;
+transition: all 0.18s ease;
+}
+button:hover, .btn:hover {
+background: var(--surface-hover);
+border-color: rgba(255, 255, 255, 0.2);
+transform: translateY(-1px);
+}
+button.primary, .btn.primary {
+background: linear-gradient(135deg, var(--primary) 0%, var(--primary-hover) 100%);
+border-color: var(--primary);
+color: #fff;
+font-weight: 800;
+letter-spacing: 0.3px;
+box-shadow: 0 8px 22px -6px var(--primary-glow);
+}
+button.primary:hover, .btn.primary:hover {
+filter: brightness(1.08);
+box-shadow: 0 12px 26px -6px rgba(236, 72, 153, 0.5);
+}
+.archive-preview {
+display: flex;
+flex-direction: column;
+justify-content: space-between;
+height: 100%;
+}
+.stat-pill-box {
+display: grid;
+grid-template-columns: 1fr 1fr;
+gap: 12px;
+margin: 6px 0;
+}
+.stat-pill {
+background: var(--bg);
+border: 1px solid var(--border);
+border-radius: 12px;
+padding: 16px 12px;
+text-align: center;
+transition: border-color 0.2s;
+}
+.stat-pill:hover {
+border-color: var(--border-pink);
+}
+.stat-pill-num {
+font-size: 28px;
+font-weight: 900;
+color: var(--primary);
+line-height: 1.1;
+}
+.stat-pill-lbl {
+font-size: 11px;
+font-weight: 700;
+color: var(--text-muted);
+margin-top: 4px;
+text-transform: uppercase;
+letter-spacing: 0.5px;
+}
+/* NAVBAR MOBILE FIX */
+@media (max-width: 768px) {
+body {
+padding: 12px;
+}
+header {
+flex-direction: column;
+align-items: stretch;
+padding: 12px;
+gap: 12px;
+}
+.brand {
+width: 100%;
+}
+.nav-links {
+width: 100%;
+gap: 8px;
+}
+.nav-links a,
+.nav-links button,
+.nav-links .btn {
+flex: 1 1 0;
+padding: 9px 8px;
+font-size: 12px;
+white-space: nowrap;
+}
+}
 </style>
 </head>
 <body>
 
+<!-- SCHERMATA WELCOME / LOADING -->
+<div id="welcome-loader">
+  <div class="loader-content">
+    <div class="logo-ring">
+      <img src="logo-francostats.png" alt="FRANCOSTATS" class="loader-logo" onerror="this.style.display='none'">
+    </div>
+    <div class="loader-title">FRANCOSTATS</div>
+    <div class="loader-subtitle">PALLACANESTRO GATTAMELATA PADOVA</div>
+    <div class="loader-bar-wrap">
+      <div class="loader-bar"></div>
+    </div>
+  </div>
+</div>
+
+<!-- NAVBAR -->
 <header>
   <a href="index.html" class="brand">
-     <img class="brand-logo-img" src="data:logo-francostats.png>
+    <img class="brand-logo-img" src="logo-francostats.png" alt="FRANCOSTATS" onerror="this.style.display='none'">
     <div class="brand-text">
-    
       <div class="brand-name">FRANCO<span>STATS</span></div>
     </div>
   </a>
@@ -517,7 +651,7 @@
 <main>
   <!-- HERO WELCOME BANNER -->
   <section class="hero-banner">
-    <svg class="hero-court-bg" viewBox="0 0 300 300" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <svg class="hero-court-bg" viewBox="0 0 300 300" fill="none" xmlns="http://w3.org">
       <rect x="10" y="10" width="280" height="280" rx="16" stroke="#ec4899" stroke-width="3"/>
       <circle cx="150" cy="150" r="55" stroke="#ec4899" stroke-width="3"/>
       <path d="M55 10V115C55 167.467 97.5329 210 150 210C202.467 210 245 167.467 245 115V10" stroke="#ec4899" stroke-width="3"/>
@@ -527,18 +661,17 @@
 
     <div class="hero-content">
       <div class="hero-title-row">
-        <img class="hero-francostats-logo" src="data:logo-francostats.png>
-        <h1 class="hero-title">Benvenuti su<br><span>FRANCOSTATS</span></h1>
-      </div>
-
-      <div class="hero-badges">
-        <span class="team-badge">🏀 Pallacanestro Gattamelata Padova</span>
+        <img class="hero-francostats-logo" src="logo-francostats.png" alt="FRANCOSTATS" onerror="this.style.display='none'">
+        <div class="hero-title-group">
+          <h1 class="hero-title">Benvenuti su<br><span>FRANCOSTATS</span></h1>
+          <span class="team-badge">🏀 Pallacanestro Gattamelata Padova</span>
+        </div>
       </div>
     </div>
 
     <!-- LOGO GATTAMELATA PADOVA -->
     <div class="hero-crest-wrapper">
-      <img class="hero-gattamelata-img" src="data:logo-gattamelata.png>
+      <img class="hero-gattamelata-img" src="logo-gattamelata.png" alt="Gattamelata Padova" onerror="this.style.display='none'">
       <span class="crest-motto">GATTE BOOOM!</span>
     </div>
   </section>
@@ -625,9 +758,25 @@
   </section>
 </main>
 
+
 <script>
   const STORAGE_KEY = 'francostats_v15';
   const ARCHIVE_KEY = 'francostats_archive_v1';
+
+  // Gestione schermata Welcome / Loading iniziale
+  window.addEventListener('DOMContentLoaded', () => {
+    const loader = document.getElementById('welcome-loader');
+    if (loader) {
+      if (sessionStorage.getItem('francostats_welcomed')) {
+        loader.style.display = 'none';
+      } else {
+        setTimeout(() => {
+          loader.classList.add('hidden');
+          sessionStorage.setItem('francostats_welcomed', 'true');
+        }, 2200);
+      }
+    }
+  });
 
   function emptyStats() {
     return { sec: 0, pts: 0, m2: 0, a2: 0, m3: 0, a3: 0, m1: 0, a1: 0, oreb: 0, dreb: 0, ast: 0, stl: 0, tov: 0, blk: 0, blkr: 0, pf: 0, fd: 0 };
@@ -720,3 +869,4 @@
 </script>
 </body>
 </html>
+
