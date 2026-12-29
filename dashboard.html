@@ -905,6 +905,12 @@
     return (st.pts || 0) + (st.oreb || 0) + (st.dreb || 0) + (st.ast || 0) + (st.stl || 0) + (st.blk || 0) + (st.fd || 0)
            - missedFG - missedFT - (st.tov || 0) - (st.blkr || 0) - (st.pf || 0);
   }
+
+  function syncPlayerTotals(p) {
+    const s = p.stats;
+    s.pts = ((s.m2 || 0) * 2) + ((s.m3 || 0) * 3) + (s.m1 || 0);
+    return calcVAL(s);
+  }
   function render() {
     document.getElementById("home-score").textContent = state.homeScore || 0;
     document.getElementById("away-score").textContent = state.awayScore || 0;
@@ -926,6 +932,7 @@
     document.getElementById("on-court-count").textContent = state.players.filter(p => p.onCourt).length + "/5";
 
     state.players.forEach(p => {
+      syncPlayerTotals(p);
       const card = document.createElement("div");
       card.className = "player-card" + (p.id === state.selectedPlayerId ? " selected" : "");
       card.onclick = () => selectPlayer(p.id);
@@ -1132,6 +1139,7 @@
     tbody.innerHTML = "";
     state.players.forEach(p => {
       const s = p.stats;
+      const currentVal = syncPlayerTotals(p);
       const reb = (s.oreb || 0) + (s.dreb || 0);
       const madeShots = (s.m2 || 0) + (s.m3 || 0) + (s.m1 || 0) + (s.ast || 0);
       const totPoss = (s.a2 || 0) + (s.a3 || 0) + (s.a1 || 0) + (s.tov || 0) + (s.ast || 0);
@@ -1151,7 +1159,7 @@
         (s.pf || 0) + " / " + (s.fd || 0),
         String(s.ast || 0),
         oer,
-        String(calcVAL(s))
+        String(currentVal)
       ];
       cells.forEach((val, i) => {
         const td = document.createElement("td");
@@ -1170,7 +1178,8 @@
     const rows = [headers.join(";")];
     state.players.forEach(p => {
       const s = p.stats;
-      rows.push([p.num, p.name, formatTime(s.sec), s.pts, s.m2, s.a2, s.m3, s.a3, s.m1, s.a1, s.oreb, s.dreb, s.stl, s.tov, s.blk, s.blkr, s.pf, s.fd, s.ast, calcVAL(s)].join(";"));
+      const val = syncPlayerTotals(p);
+      rows.push([p.num, p.name, formatTime(s.sec), s.pts, s.m2, s.a2, s.m3, s.a3, s.m1, s.a1, s.oreb, s.dreb, s.stl, s.tov, s.blk, s.blkr, s.pf, s.fd, s.ast, val].join(";"));
     });
     const blob = new Blob([rows.join("\n")], { type: "text/csv;charset=utf-8;" });
     const a = document.createElement("a");
