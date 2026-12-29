@@ -393,12 +393,13 @@
   <section class="video-grid" id="video-grid"></section>
 </main>
 
- <script>
+<script>
   if (localStorage.getItem("francostats_auth_ok") !== "true") {
     window.location.replace("login.html");
   }
 
-  const DB_URL = "https://firebasedatabase.app";
+  const DB_HOST = "francostats-default-rtdb.europe-west1.firebasedatabase.app";
+  const DB_URL = `https://${DB_HOST}/media`;
   let currentFilter = 'ALL';
   let allSavedMedia = [];
 
@@ -422,7 +423,7 @@
       }
       renderMedia();
     } catch (e) {
-      grid.innerHTML = `<div style="grid-column: 1 / -1; text-align: center; padding: 30px; color: #ff4d6d;">Errore di connessione al database. Controlla le Regole su Firebase o ricarica la pagina.</div>`;
+      grid.innerHTML = `<div style="grid-column: 1 / -1; text-align: center; padding: 30px; color: #ff4d6d;">Errore di connessione al database (${e.message}). Controlla le Regole su Firebase.</div>`;
     }
   }
 
@@ -463,13 +464,13 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(newItem)
       });
-      if (!res.ok) throw new Error("Errore salvataggio");
+      if (!res.ok) throw new Error("Errore HTTP: " + res.status);
 
       document.getElementById('vid-title').value = '';
       document.getElementById('vid-url').value = '';
       await loadMediaFromCloud();
     } catch (e) {
-      alert('Errore durante il salvataggio nel cloud. Verifica che le Regole su Firebase siano impostate su true.');
+      alert('Errore durante il salvataggio nel cloud: ' + e.message);
     }
   }
 
@@ -556,6 +557,7 @@
   document.getElementById('vid-date').valueAsDate = new Date();
   loadMediaFromCloud();
 </script>
+
 
 
 </body>
